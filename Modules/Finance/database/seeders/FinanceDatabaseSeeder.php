@@ -10,14 +10,9 @@ class FinanceDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $owner = User::first();
+        $owner = User::where('email', 'owner@admin.com')->first();
 
         if (! $owner) {
-            return;
-        }
-
-        // Demo expenses — only seed if table is empty (idempotent)
-        if (Expense::count() > 0) {
             return;
         }
 
@@ -30,7 +25,10 @@ class FinanceDatabaseSeeder extends Seeder
         ];
 
         foreach ($expenses as $data) {
-            Expense::create(array_merge($data, ['created_by' => $owner->id]));
+            Expense::firstOrCreate(
+                ['category' => $data['category'], 'note' => $data['note'], 'created_by' => $owner->id],
+                $data
+            );
         }
     }
 }

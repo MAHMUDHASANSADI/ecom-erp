@@ -57,19 +57,25 @@ class AuthDatabaseSeeder extends Seeder
         $cashierRole = Role::firstOrCreate(['name' => 'Cashier', 'guard_name' => 'web']);
 
         // Owner gets all permissions
-        $ownerRole->syncPermissions(Permission::all());
+        if ($ownerRole->wasRecentlyCreated) {
+            $ownerRole->givePermissionTo(Permission::where('guard_name', 'web')->get());
+        }
 
         // Manager: catalog, inventory, POS, finance, orders — no user/settings management
-        $managerRole->syncPermissions([
-            'view_products', 'manage_products',
-            'view_inventory', 'manage_inventory',
-            'operate_pos',
-            'view_finance_reports', 'manage_expenses',
-            'view_orders', 'manage_orders',
-        ]);
+        if ($managerRole->wasRecentlyCreated) {
+            $managerRole->givePermissionTo([
+                'view_products', 'manage_products',
+                'view_inventory', 'manage_inventory',
+                'operate_pos',
+                'view_finance_reports', 'manage_expenses',
+                'view_orders', 'manage_orders',
+            ]);
+        }
 
         // Cashier: POS only
-        $cashierRole->syncPermissions(['operate_pos']);
+        if ($cashierRole->wasRecentlyCreated) {
+            $cashierRole->givePermissionTo('operate_pos');
+        }
     }
 
     private function seedDefaultOwner(): void
@@ -160,11 +166,8 @@ class AuthDatabaseSeeder extends Seeder
 
     private function seedNavigation(): void
     {
-        // Clear and re-seed so sort order stays clean on fresh install
-        NavigationItem::truncate();
-
         // Top-level items
-        $catalog = NavigationItem::create([
+        $catalog = NavigationItem::firstOrCreate(['module' => 'Catalog', 'parent_id' => null], [
             'label' => 'Catalog',
             'icon' => 'fas fa-tags',
             'permission_required' => 'view_products',
@@ -172,7 +175,7 @@ class AuthDatabaseSeeder extends Seeder
             'sort_order' => 10,
         ]);
 
-        $inventory = NavigationItem::create([
+        $inventory = NavigationItem::firstOrCreate(['module' => 'Inventory', 'parent_id' => null], [
             'label' => 'Inventory',
             'icon' => 'fas fa-boxes',
             'permission_required' => 'view_inventory',
@@ -180,7 +183,7 @@ class AuthDatabaseSeeder extends Seeder
             'sort_order' => 20,
         ]);
 
-        $pos = NavigationItem::create([
+        NavigationItem::firstOrCreate(['route_name' => 'admin.pos.index'], [
             'label' => 'Point of Sale',
             'route_name' => 'admin.pos.index',
             'icon' => 'fas fa-cash-register',
@@ -189,7 +192,7 @@ class AuthDatabaseSeeder extends Seeder
             'sort_order' => 30,
         ]);
 
-        $storefront = NavigationItem::create([
+        $storefront = NavigationItem::firstOrCreate(['module' => 'Storefront', 'parent_id' => null], [
             'label' => 'Storefront',
             'icon' => 'fas fa-store',
             'permission_required' => 'manage_orders',
@@ -197,7 +200,7 @@ class AuthDatabaseSeeder extends Seeder
             'sort_order' => 40,
         ]);
 
-        $finance = NavigationItem::create([
+        $finance = NavigationItem::firstOrCreate(['module' => 'Finance', 'parent_id' => null], [
             'label' => 'Finance',
             'icon' => 'fas fa-chart-line',
             'permission_required' => 'view_finance_reports',
@@ -206,20 +209,20 @@ class AuthDatabaseSeeder extends Seeder
         ]);
 
         // Catalog children (routes to be created in Phase 2)
-        NavigationItem::create(['parent_id' => $catalog->id, 'label' => 'Products',   'route_name' => 'admin.products.index',   'icon' => 'far fa-circle', 'permission_required' => 'view_products',  'sort_order' => 1]);
-        NavigationItem::create(['parent_id' => $catalog->id, 'label' => 'Categories', 'route_name' => 'admin.categories.index', 'icon' => 'far fa-circle', 'permission_required' => 'manage_products', 'sort_order' => 2]);
+        NavigationItem::firstOrCreate(['route_name' => 'admin.products.index'], ['parent_id' => $catalog->id, 'label' => 'Products',   'icon' => 'far fa-circle', 'permission_required' => 'view_products',  'sort_order' => 1]);
+        NavigationItem::firstOrCreate(['route_name' => 'admin.categories.index'], ['parent_id' => $catalog->id, 'label' => 'Categories', 'icon' => 'far fa-circle', 'permission_required' => 'manage_products', 'sort_order' => 2]);
 
         // Inventory children (Phase 3)
-        NavigationItem::create(['parent_id' => $inventory->id, 'label' => 'Stock Levels',    'route_name' => 'admin.inventory.index',   'icon' => 'far fa-circle', 'permission_required' => 'view_inventory',   'sort_order' => 1]);
-        NavigationItem::create(['parent_id' => $inventory->id, 'label' => 'Adjust Stock',    'route_name' => 'admin.inventory.adjust',  'icon' => 'far fa-circle', 'permission_required' => 'manage_inventory', 'sort_order' => 2]);
-        NavigationItem::create(['parent_id' => $inventory->id, 'label' => 'Movement History', 'route_name' => 'admin.inventory.history', 'icon' => 'far fa-circle', 'permission_required' => 'view_inventory',   'sort_order' => 3]);
+        NavigationItem::firstOrCreate(['route_name' => 'admin.inventory.index'], ['parent_id' => $inventory->id, 'label' => 'Stock Levels',    'icon' => 'far fa-circle', 'permission_required' => 'view_inventory',   'sort_order' => 1]);
+        NavigationItem::firstOrCreate(['route_name' => 'admin.inventory.adjust'], ['parent_id' => $inventory->id, 'label' => 'Adjust Stock',    'icon' => 'far fa-circle', 'permission_required' => 'manage_inventory', 'sort_order' => 2]);
+        NavigationItem::firstOrCreate(['route_name' => 'admin.inventory.history'], ['parent_id' => $inventory->id, 'label' => 'Movement History', 'icon' => 'far fa-circle', 'permission_required' => 'view_inventory',   'sort_order' => 3]);
 
         // Storefront children (Phase 5)
-        NavigationItem::create(['parent_id' => $storefront->id, 'label' => 'Orders',  'route_name' => 'admin.orders.index',  'icon' => 'far fa-circle', 'permission_required' => 'view_orders',   'sort_order' => 1]);
+        NavigationItem::firstOrCreate(['route_name' => 'admin.orders.index'], ['parent_id' => $storefront->id, 'label' => 'Orders',  'icon' => 'far fa-circle', 'permission_required' => 'view_orders',   'sort_order' => 1]);
 
         // Finance children (Phase 6)
-        NavigationItem::create(['parent_id' => $finance->id, 'label' => 'Sales Report',   'route_name' => 'admin.finance.sales',   'icon' => 'far fa-circle', 'permission_required' => 'view_finance_reports', 'sort_order' => 1]);
-        NavigationItem::create(['parent_id' => $finance->id, 'label' => 'Expenses',       'route_name' => 'admin.finance.expenses', 'icon' => 'far fa-circle', 'permission_required' => 'manage_expenses',     'sort_order' => 2]);
-        NavigationItem::create(['parent_id' => $finance->id, 'label' => 'Profit Report',  'route_name' => 'admin.finance.profit',  'icon' => 'far fa-circle', 'permission_required' => 'view_finance_reports', 'sort_order' => 3]);
+        NavigationItem::firstOrCreate(['route_name' => 'admin.finance.sales'], ['parent_id' => $finance->id, 'label' => 'Sales Report',   'icon' => 'far fa-circle', 'permission_required' => 'view_finance_reports', 'sort_order' => 1]);
+        NavigationItem::firstOrCreate(['route_name' => 'admin.finance.expenses'], ['parent_id' => $finance->id, 'label' => 'Expenses',       'icon' => 'far fa-circle', 'permission_required' => 'manage_expenses',     'sort_order' => 2]);
+        NavigationItem::firstOrCreate(['route_name' => 'admin.finance.profit'], ['parent_id' => $finance->id, 'label' => 'Profit Report',  'icon' => 'far fa-circle', 'permission_required' => 'view_finance_reports', 'sort_order' => 3]);
     }
 }

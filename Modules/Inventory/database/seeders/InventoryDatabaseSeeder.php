@@ -11,7 +11,7 @@ class InventoryDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $owner = User::first();
+        $owner = User::where('email', 'owner@admin.com')->first();
 
         if (! $owner) {
             return;
@@ -19,15 +19,20 @@ class InventoryDatabaseSeeder extends Seeder
 
         // Opening stock quantities per SKU
         $openingStock = [
-            'IPH-15-PRO'   => 25,
-            'SAM-S24'      => 30,
-            'MBP-14-M3'    => 10,
-            'ACC-USBC-1M'  => 150,
+            'IPH-15-PRO' => 25,
+            'SAM-S24' => 30,
+            'MBP-14-M3' => 10,
+            'ACC-USBC-1M' => 150,
             'BEV-WATER-500' => 200,
             'SNK-NUTS-200' => 80,
-            'OFF-A4-500'   => 60,
-            'OFF-PEN-10'   => 100,
+            'OFF-A4-500' => 60,
+            'OFF-PEN-10' => 100,
+            'MEN-TEE-COTTON' => 40,
+            'WMN-CARDIGAN' => 3,
+            'WMN-CANVAS-TOTE' => 35,
+            'OFF-A5-NOTEBOOK' => 60,
         ];
+        $openingDate = now()->subMonthsNoOverflow(5)->startOfMonth();
 
         foreach ($openingStock as $sku => $qty) {
             $product = Product::where('sku', $sku)->first();
@@ -50,6 +55,7 @@ class InventoryDatabaseSeeder extends Seeder
                 'reference_type' => 'OpeningStock',
                 'notes' => 'Opening stock — initial setup',
                 'created_by' => $owner->id,
+                'created_at' => $openingDate,
             ]);
         }
     }

@@ -3,6 +3,7 @@
 namespace Modules\Catalog\Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use Modules\Catalog\Models\Category;
 use Modules\Catalog\Models\Product;
 
@@ -25,13 +26,13 @@ class CatalogDatabaseSeeder extends Seeder
 
         foreach ($tree as $parentName => $children) {
             $parent = Category::firstOrCreate(
-                ['slug' => Category::generateSlug($parentName)],
+                ['slug' => Str::slug($parentName)],
                 ['name' => $parentName, 'is_active' => true]
             );
 
             foreach ($children as $childName) {
                 Category::firstOrCreate(
-                    ['slug' => Category::generateSlug($childName)],
+                    ['slug' => Str::slug($childName)],
                     [
                         'name' => $childName,
                         'parent_category_id' => $parent->id,
@@ -44,12 +45,14 @@ class CatalogDatabaseSeeder extends Seeder
 
     private function seedProducts(): void
     {
-        $smartphones = Category::where('name', 'Smartphones')->first();
-        $laptops = Category::where('name', 'Laptops')->first();
-        $accessories = Category::where('name', 'Accessories')->first();
-        $beverages = Category::where('name', 'Beverages')->first();
-        $snacks = Category::where('name', 'Snacks')->first();
-        $officeSupplies = Category::where('name', 'Office Supplies')->first();
+        $smartphones = Category::where('slug', 'smartphones')->first();
+        $laptops = Category::where('slug', 'laptops')->first();
+        $accessories = Category::where('slug', 'accessories')->first();
+        $menswear = Category::where('slug', 'mens-wear')->first();
+        $womenswear = Category::where('slug', 'womens-wear')->first();
+        $beverages = Category::where('slug', 'beverages')->first();
+        $snacks = Category::where('slug', 'snacks')->first();
+        $officeSupplies = Category::where('slug', 'office-supplies')->first();
 
         $products = [
             [
@@ -123,6 +126,51 @@ class CatalogDatabaseSeeder extends Seeder
                 'cost_price' => 1.50,
                 'tax_class' => 'standard',
                 'description' => 'Blue ballpoint pens, box of 10.',
+            ],
+            [
+                'category_id' => $menswear?->id,
+                'name' => 'Cotton Crew Neck T-Shirt',
+                'sku' => 'MEN-TEE-COTTON',
+                'price' => 24.00,
+                'cost_price' => 10.00,
+                'tax_class' => 'standard',
+                'description' => 'Navy short-sleeve T-shirt in midweight cotton.',
+            ],
+            [
+                'category_id' => $menswear?->id,
+                'name' => 'Linen Overshirt',
+                'sku' => 'MEN-OVERSHIRT',
+                'price' => 48.00,
+                'cost_price' => 22.00,
+                'tax_class' => 'standard',
+                'description' => 'Sand-colored linen-blend overshirt with two chest pockets.',
+            ],
+            [
+                'category_id' => $womenswear?->id,
+                'name' => 'Ribbed Cotton Cardigan',
+                'sku' => 'WMN-CARDIGAN',
+                'price' => 42.00,
+                'cost_price' => 19.00,
+                'tax_class' => 'standard',
+                'description' => 'Soft cream cotton cardigan with a button front.',
+            ],
+            [
+                'category_id' => $womenswear?->id,
+                'name' => 'Canvas Tote Bag',
+                'sku' => 'WMN-CANVAS-TOTE',
+                'price' => 18.00,
+                'cost_price' => 7.00,
+                'tax_class' => 'standard',
+                'description' => 'Reusable natural canvas tote with an inside pocket.',
+            ],
+            [
+                'category_id' => $officeSupplies?->id,
+                'name' => 'A5 Dotted Notebook',
+                'sku' => 'OFF-A5-NOTEBOOK',
+                'price' => 12.00,
+                'cost_price' => 4.00,
+                'tax_class' => 'standard',
+                'description' => 'Hardcover notebook with 160 dotted pages and an elastic closure.',
             ],
         ];
 
