@@ -1,115 +1,89 @@
-@extends('storefront::layouts.shop')
+﻿@extends('storefront::layouts.shop')
 
-@section('title', $selectedCategory ? $selectedCategory->name : 'All Products')
+@section('title', $selectedCategory?->name ?? 'Shop')
 
 @section('content')
-<div class="container mt-4">
-    <div class="row">
+@php
+    $search = $filters['search'];
+    $sort = $filters['sort'];
+    $currency = \Modules\Auth\Models\Setting::getValue('currency_symbol', '$');
+    $showHero = !$selectedCategory && $search === '' && $sort === '' && $productList->onFirstPage();
+    $catalogUrl = $selectedCategory
+        ? route('storefront.products.category', $selectedCategory->slug)
+        : route('storefront.products.index');
+@endphp
 
-        {{-- Category sidebar --}}
-        <div class="col-md-3 mb-4">
-            <div class="category-sidebar">
-                <h6 class="font-weight-bold mb-3 text-uppercase" style="letter-spacing:.05em; font-size:.75rem; color:#718096;">
-                    <i class="fas fa-th-list mr-1"></i> Categories
-                </h6>
-                <div class="list-group">
-                    <a href="{{ route('storefront.products.index') }}"
-                       class="list-group-item list-group-item-action {{ !$selectedCategory ? 'active' : '' }}">
-                        All Products
-                    </a>
-                    @foreach($topCategories as $cat)
-                        <a href="{{ route('storefront.products.category', $cat->slug) }}"
-                           class="list-group-item list-group-item-action {{ $selectedCategory?->id === $cat->id ? 'active' : '' }}">
-                            {{ $cat->name }}
-                        </a>
-                        @foreach($cat->children as $child)
-                            <a href="{{ route('storefront.products.category', $child->slug) }}"
-                               class="list-group-item list-group-item-action category-child {{ $selectedCategory?->id === $child->id ? 'active' : '' }}">
-                                <i class="fas fa-angle-right mr-1"></i>{{ $child->name }}
-                            </a>
-                        @endforeach
-                    @endforeach
-                </div>
+<div class="shop-shell catalog-page">
+    @if($showHero)
+        <section class="catalog-hero" aria-labelledby="hero-heading">
+            <div class="catalog-hero-copy">
+                <h1 id="hero-heading">Everyday goods.<br>Better chosen.</h1>
+                <p>Shop tech, clothing, pantry staples, and desk essentials in one place.</p>
+                <a class="shop-button shop-button-lime" href="#catalog">Explore the shop <i class="fas fa-arrow-down" aria-hidden="true"></i></a>
             </div>
+            <img src="{{ asset('storefront/catalog-hero.webp') }}" width="1320" height="880" alt="" fetchpriority="high">
+        </section>
+    @endif
+
+    <section id="catalog" class="catalog-section" aria-labelledby="catalog-heading">
+        <div class="catalog-heading">
+            <div>
+                @if($showHero)
+                    <h2 id="catalog-heading">Shop all products</h2>
+                @else
+                    <h1 id="catalog-heading">{{ $selectedCategory?->name ?? ($search !== '' ? 'Search results' : 'Shop all products') }}</h1>
+                @endif
+                <p>{{ $productList->total() }} {{ Str::plural('product', $productList->total()) }}@if($search !== '') for “{{ $search }}”@endif</p>
+            </div>
+            <form class="catalog-sort" action="{{ $catalogUrl }}#catalog" method="GET">
+                @if($search !== '')
+                    <input type="hidden" name="search" value="{{ $search }}">
+                @endif
+                <label for="catalog-sort">Sort by</label>
+                <select id="catalog-sort" name="sort">
+                    <option value="">Name A–Z</option>
+                    <option value="price-asc" @selected($sort === 'price-asc')>Price: low to high</option>
+                    <option value="price-desc" @selected($sort === 'price-desc')>Price: high to low</option>
+                </select>
+                <button type="submit" class="shop-button shop-button-outline">Apply</button>
+            </form>
         </div>
 
-        {{-- Product grid --}}
-        <div class="col-md-9">
-            {{-- Header row --}}
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <div>
-                    @if($selectedCategory)
-                        <h5 class="mb-0">{{ $selectedCategory->full_name }}</h5>
-                    @elseif(!empty($filters['search']))
-                        <h5 class="mb-0">Search: "{{ $filters['search'] }}"</h5>
-                    @else
-                        <h5 class="mb-0">All Products</h5>
+        <div class="catalog-layout">
+            <aside class="catalog-sidebar">
+                <nav aria-label="Catalog categories">
+                    <h2>Categories</h2>
+                    <a href="{{ route('storefront.products.index') }}#catalog" @if(!$selectedCategory) aria-current="page" @endif>All products</a>
+                    @foreach($topCategories as $category)
+                        <a href="{{ route('storefront.products.category', $category->slug) }}" @if($selectedCategory?->id === $category->id) aria-current="page" @endif>{{ $category->name }}</a>
+                        @if($selectedCategory && ($selectedCategory->id === $category->id || $selectedCategory->parent_category_id === $category->id))
+                            @foreach($category->children as $child)
+                                <a class="catalog-subcategory" href="{{ route('storefront.products.category', $child->slug) }}" @if($selectedCategory->id === $child->id) aria-current="page" @endif>{{ $child->name }}</a>
+                            @endforeach
+                        @endif
+                    @endforeach
+                </nav>
+            </aside>
+
+            <div class="catalog-results">
+                @if($productList->isEmpty())
+                    <div class="catalog-empty">
+                        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                        <h2>No products found</h2>
+                        <a class="shop-button" href="{{ route('storefront.products.index') }}#catalog">Browse all products</a>
+                    </div>
+                @else
+                    <div class="product-grid">
+                        @foreach($productList as $product)
+                            @include('storefront::shop.product-card', ['product' => $product, 'currency' => $currency])
+                        @endforeach
+                    </div>
+                    @if($productList->hasPages())
+                        <div class="catalog-pagination">{{ $productList->fragment('catalog')->links() }}</div>
                     @endif
-                    <small class="text-muted">{{ $productList->total() }} product(s) found</small>
-                </div>
-                @if(!empty($filters['search']) || $selectedCategory)
-                    <a href="{{ route('storefront.products.index') }}" class="btn btn-sm btn-outline-secondary">
-                        <i class="fas fa-times mr-1"></i> Clear filter
-                    </a>
                 @endif
             </div>
-
-            @if($productList->isEmpty())
-                <div class="text-center py-5 text-muted">
-                    <i class="fas fa-box-open fa-3x mb-3 d-block"></i>
-                    <p>No products found.</p>
-                    <a href="{{ route('storefront.products.index') }}" class="btn btn-outline-primary btn-sm">View all products</a>
-                </div>
-            @else
-                <div class="row">
-                    @foreach($productList as $product)
-                    <div class="col-sm-6 col-lg-4 mb-4">
-                        <div class="card product-card">
-                            <a href="{{ route('storefront.products.show', $product) }}">
-                                @if($product->image_url)
-                                    <img src="{{ $product->image_url }}" alt="{{ $product->name }}" loading="lazy">
-                                @else
-                                    <div class="no-img"><i class="fas fa-image"></i></div>
-                                @endif
-                            </a>
-                            <div class="card-body d-flex flex-column">
-                                <span class="badge badge-secondary category-badge mb-1">
-                                    {{ $product->category->name ?? '' }}
-                                </span>
-                                <a href="{{ route('storefront.products.show', $product) }}"
-                                   class="text-dark font-weight-semibold mb-1"
-                                   style="text-decoration:none; line-height:1.3;">
-                                    {{ $product->name }}
-                                </a>
-                                <div class="mt-auto pt-2">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <span class="price">${{ number_format($product->price, 2) }}</span>
-                                        @php $stock = $product->withSum('stockMovements as current_stock','quantity_change')->find($product->id)?->current_stock ?? $product->current_stock ?? 0; @endphp
-                                        @if($stock <= 0)
-                                            <span class="badge badge-danger">Out of stock</span>
-                                        @else
-                                            <form method="POST" action="{{ route('storefront.cart.add') }}">
-                                                @csrf
-                                                <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                                <input type="hidden" name="quantity" value="1">
-                                                <button type="submit" class="btn btn-sm btn-dark">
-                                                    <i class="fas fa-cart-plus"></i> Add
-                                                </button>
-                                            </form>
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    @endforeach
-                </div>
-
-                <div class="mt-2">
-                    {{ $productList->appends(request()->query())->links() }}
-                </div>
-            @endif
         </div>
-    </div>
+    </section>
 </div>
 @endsection

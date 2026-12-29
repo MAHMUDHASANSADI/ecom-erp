@@ -10,7 +10,7 @@ interface ProductRepositoryInterface
     /**
      * Paginated product list with optional search and category filter.
      *
-     * @param  array{search?: string, category_id?: int, is_active?: bool}  $filters
+     * @param  array{search?: string, category_id?: int, category_ids?: list<int>, is_active?: bool, sort?: string}  $filters
      */
     public function paginate(array $filters = [], int $perPage = 20): LengthAwarePaginator;
 

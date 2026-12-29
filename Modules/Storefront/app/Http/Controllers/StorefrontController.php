@@ -22,52 +22,44 @@ class StorefrontController extends Controller
      */
     public function index(Request $request): View
     {
-        $filters = array_filter(
-            $request->only(['search', 'category_id']),
-            fn ($v) => $v !== '' && $v !== null
-        );
-        // Only show active products on the storefront
-        $filters['is_active'] = true;
-
-        $productList = $this->products->paginate($filters, 12);
-        $topCategories = Category::active()->topLevel()
-            ->with(['children' => fn ($q) => $q->active()])
-            ->orderBy('name')
-            ->get();
-
-        $selectedCategory = ! empty($filters['category_id'])
-            ? $this->categories->findById((int) $filters['category_id'])
+        $category = $request->filled('category_id')
+            ? Category::active()->findOrFail($request->integer('category_id'))
             : null;
 
-        return view('storefront::shop.index', compact(
-            'productList', 'topCategories', 'selectedCategory', 'filters'
-        ));
+        return $this->catalog($request, $category);
     }
 
     /**
      * Filter by category slug (e.g. /shop/electronics).
      */
-    public function byCategory(string $slug): View
+    public function byCategory(Request $request, string $slug): View
     {
         $category = $this->categories->findBySlug($slug);
         abort_if(! $category || ! $category->is_active, 404);
 
-        $productList = $this->products->paginate([
-            'category_id' => $category->id,
-            'is_active' => true,
-        ], 12);
+        return $this->catalog($request, $category);
+    }
 
+    private function catalog(Request $request, ?Category $selectedCategory): View
+    {
+        $filters = [
+            'is_active' => true,
+            'search' => $request->string('search')->trim()->value(),
+            'sort' => $request->string('sort')->value(),
+        ];
+
+        if ($selectedCategory) {
+            $filters['category_ids'] = [$selectedCategory->id, ...$selectedCategory->children()->active()->pluck('id')->all()];
+        }
+
+        $productList = $this->products->paginate($filters, 12)->withQueryString();
+        $productList->getCollection()->loadSum('stockMovements', 'quantity_change');
         $topCategories = Category::active()->topLevel()
             ->with(['children' => fn ($q) => $q->active()])
             ->orderBy('name')
             ->get();
 
-        return view('storefront::shop.index', [
-            'productList' => $productList,
-            'topCategories' => $topCategories,
-            'selectedCategory' => $category,
-            'filters' => ['category_id' => $category->id],
-        ]);
+        return view('storefront::shop.index', compact('productList', 'topCategories', 'selectedCategory', 'filters'));
     }
 
     /**
@@ -78,10 +70,10 @@ class StorefrontController extends Controller
         abort_if(! $product->is_active, 404);
         $product->load('category');
 
-        $related = Product::active()
+        $related = Product::active()->with('category')
             ->where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
-            ->withSum('stockMovements as current_stock', 'quantity_change')
+            ->withSum('stockMovements', 'quantity_change')
             ->limit(4)
             ->get();
 

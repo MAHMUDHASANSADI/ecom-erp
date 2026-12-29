@@ -10,7 +10,7 @@ class ProductRepository implements ProductRepositoryInterface
 {
     public function paginate(array $filters = [], int $perPage = 20): LengthAwarePaginator
     {
-        $query = Product::with('category')->orderBy('name');
+        $query = Product::with('category');
 
         if (! empty($filters['search'])) {
             $query->search($filters['search']);
@@ -20,11 +20,21 @@ class ProductRepository implements ProductRepositoryInterface
             $query->inCategory((int) $filters['category_id']);
         }
 
+        if (isset($filters['category_ids'])) {
+            $query->whereIn('category_id', $filters['category_ids']);
+        }
+
         if (isset($filters['is_active'])) {
             $query->where('is_active', $filters['is_active']);
         }
 
-        return $query->paginate($perPage);
+        match ($filters['sort'] ?? null) {
+            'price-asc' => $query->orderBy('price'),
+            'price-desc' => $query->orderByDesc('price'),
+            default => $query,
+        };
+
+        return $query->orderBy('name')->orderBy('id')->paginate($perPage);
     }
 
     public function findById(int $id): ?Product

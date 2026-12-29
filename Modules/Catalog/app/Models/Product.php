@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 use Modules\Inventory\Models\StockMovement;
 
 class Product extends Model
@@ -57,6 +58,10 @@ class Product extends Model
      */
     public function getCurrentStockAttribute(): int
     {
+        if (array_key_exists('stock_movements_sum_quantity_change', $this->attributes)) {
+            return (int) $this->attributes['stock_movements_sum_quantity_change'];
+        }
+
         return (int) $this->stockMovements()->sum('quantity_change');
     }
 
@@ -94,8 +99,12 @@ class Product extends Model
      */
     public function getImageUrlAttribute(): ?string
     {
-        return $this->image_path
-            ? asset('storage/'.$this->image_path)
-            : null;
+        if ($this->image_path) {
+            return asset('storage/'.$this->image_path);
+        }
+
+        $demoImage = 'storefront/products/'.Str::slug($this->sku ?? '').'.webp';
+
+        return is_file(public_path($demoImage)) ? asset($demoImage) : null;
     }
 }
