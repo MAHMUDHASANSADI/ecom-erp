@@ -56,25 +56,35 @@
 </header>
 
 <main id="shop-content" class="flex-grow-1">
-    @if(session('success') || session('error'))
-        <div class="shop-shell mt-3">
-            @if(session('success'))
-                <div class="alert alert-success alert-dismissible fade show" role="status">
-                    {{ session('success') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Dismiss"><span aria-hidden="true">&times;</span></button>
-                </div>
-            @endif
-            @if(session('error'))
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    {{ session('error') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Dismiss"><span aria-hidden="true">&times;</span></button>
-                </div>
-            @endif
-        </div>
-    @endif
-
     @yield('content')
 </main>
+
+@if(session('success') || session('error'))
+    <div class="shop-toast-stack" aria-live="polite" aria-atomic="true">
+        @if(session('success'))
+            <div class="shop-toast" role="status" data-shop-toast>
+                <span class="shop-toast-icon" aria-hidden="true"><i class="fas fa-check"></i></span>
+                <div class="shop-toast-body">
+                    <span class="shop-toast-title">Success</span>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <button type="button" class="shop-toast-close" aria-label="Dismiss">&times;</button>
+                <span class="shop-toast-progress" aria-hidden="true"></span>
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="shop-toast shop-toast-error" role="alert" data-shop-toast>
+                <span class="shop-toast-icon" aria-hidden="true"><i class="fas fa-exclamation"></i></span>
+                <div class="shop-toast-body">
+                    <span class="shop-toast-title">Notice</span>
+                    <span>{{ session('error') }}</span>
+                </div>
+                <button type="button" class="shop-toast-close" aria-label="Dismiss">&times;</button>
+                <span class="shop-toast-progress" aria-hidden="true"></span>
+            </div>
+        @endif
+    </div>
+@endif
 
 <footer class="shop-footer mt-auto">
     <div class="shop-shell shop-footer-inner">
@@ -93,6 +103,22 @@
 
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.querySelectorAll('[data-shop-toast]').forEach(toast => {
+    const close = () => {
+        if (toast.classList.contains('is-hiding')) { return; }
+        toast.classList.remove('is-visible');
+        toast.classList.add('is-hiding');
+        setTimeout(() => toast.remove(), 240);
+    };
+    const progress = toast.querySelector('.shop-toast-progress');
+    if (progress) {
+        progress.addEventListener('animationend', close);
+    }
+    toast.querySelector('.shop-toast-close')?.addEventListener('click', close);
+    requestAnimationFrame(() => toast.classList.add('is-visible'));
+});
+</script>
 {{-- @include('storefront::partials.ai-chat-widget') --}}
 @stack('scripts')
 </body>
