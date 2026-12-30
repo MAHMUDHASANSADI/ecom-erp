@@ -40,8 +40,8 @@
                             <span class="badge badge-secondary ml-1">{{ $item->children->count() }} sub-items</span>
                         @endif
                     </td>
-                    <td>{{ $item->route_name ? '<code>'.$item->route_name.'</code>' : '<span class="text-muted">—</span>' }}</td>
-                    <td>{{ $item->permission_required ? '<code>'.$item->permission_required.'</code>' : '<span class="text-muted">none</span>' }}</td>
+                    <td>@if($item->route_name)<code>{{ $item->route_name }}</code>@else<span class="text-muted">—</span>@endif</td>
+                    <td>@if($item->permission_required)<code>{{ $item->permission_required }}</code>@else<span class="text-muted">none</span>@endif</td>
                     <td>{{ $item->sort_order }}</td>
                     <td>
                         @if($item->is_active)
@@ -71,8 +71,8 @@
                         <i class="{{ $child->icon ?? 'far fa-circle' }} mr-1 text-muted"></i>
                         {{ $child->label }}
                     </td>
-                    <td>{{ $child->route_name ? '<code>'.$child->route_name.'</code>' : '<span class="text-muted">—</span>' }}</td>
-                    <td>{{ $child->permission_required ? '<code>'.$child->permission_required.'</code>' : '<span class="text-muted">none</span>' }}</td>
+                    <td>@if($child->route_name)<code>{{ $child->route_name }}</code>@else<span class="text-muted">—</span>@endif</td>
+                    <td>@if($child->permission_required)<code>{{ $child->permission_required }}</code>@else<span class="text-muted">none</span>@endif</td>
                     <td>{{ $child->sort_order }}</td>
                     <td>
                         @if($child->is_active)
