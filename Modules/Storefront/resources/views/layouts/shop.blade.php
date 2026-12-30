@@ -1,9 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     @php
         $configuredName = \Modules\Auth\Models\Setting::getValue('app_name', config('app.name'));
-        $storeName = $configuredName && $configuredName !== 'Laravel' ? $configuredName : 'Field & Form';
+        $storeName = $configuredName && $configuredName !== 'Laravel' ? $configuredName : 'Khidmah Foods';
         $shopCategories = $topCategories ?? \Modules\Catalog\Models\Category::active()->topLevel()->orderBy('name')->get();
         $cartCount = array_sum(array_column(session('storefront_cart', []), 'quantity'));
     @endphp
@@ -93,7 +93,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
-@include('storefront::partials.ai-chat-widget')
+{{-- @include('storefront::partials.ai-chat-widget') --}}
 @stack('scripts')
 </body>
 </html>

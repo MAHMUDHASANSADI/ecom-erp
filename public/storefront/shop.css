@@ -1,4 +1,4 @@
-﻿.storefront {
+.storefront {
     --shop-paper: #fbfaf6;
     --shop-ink: #202a22;
     --shop-green: #223b2d;
@@ -18,7 +18,7 @@
 .storefront select:focus-visible { outline: 2px solid #547e56; outline-offset: 3px; }
 .shop-skip { position: absolute; top: 8px; left: 8px; z-index: 1100; background: white; padding: .5rem 1rem; }
 .shop-shell { width: min(calc(100% - 64px), 1320px); margin-inline: auto; }
-.shop-header { background: #fff; border-bottom: 1px solid var(--shop-line); }
+.shop-header { position: sticky; top: 0; z-index: 1020; background: #fff; border-bottom: 1px solid var(--shop-line); }
 .shop-header-main {
     display: grid;
     grid-template-columns: 1fr minmax(250px, 440px) 1fr;
@@ -90,7 +90,7 @@
 .catalog-hero p { max-width: 32ch; margin: 21px 0 25px; color: #e4ebdf; font-size: clamp(.94rem, 1.28vw, 1.12rem); }
 .catalog-hero .shop-button { min-height: 46px; padding-inline: 17px; }
 .catalog-hero > img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 63% center; }
-.catalog-section { scroll-margin-top: 20px; }
+.catalog-section { scroll-margin-top: 144px; }
 .catalog-hero + .catalog-section { margin-top: 40px; }
 .catalog-heading { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 20px; padding-bottom: 17px; border-bottom: 1px solid var(--shop-line); }
 .catalog-heading h1, .catalog-heading h2, .product-related h2 {

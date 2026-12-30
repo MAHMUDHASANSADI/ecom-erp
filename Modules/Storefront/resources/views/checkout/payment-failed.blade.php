@@ -31,11 +31,12 @@
     </div>
 
     <div class="d-flex flex-column flex-sm-row justify-content-center" style="gap:.75rem;">
-        {{-- Retry with SSLCommerz --}}
+        {{-- Retry with SSLCommerz (disabled)
         <a href="{{ route('storefront.payment.retry', $order) }}"
            class="btn btn-success btn-lg px-4">
             <i class="fas fa-redo mr-1"></i> Retry Payment
         </a>
+        --}}
 
         {{-- Switch to COD --}}
         <form method="POST" action="{{ route('storefront.payment.switch-to-cod', $order) }}">

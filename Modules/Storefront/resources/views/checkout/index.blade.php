@@ -64,7 +64,7 @@
                                 <div class="text-danger small mb-2">{{ $message }}</div>
                             @enderror
 
-                            {{-- SSLCommerz --}}
+                            {{-- SSLCommerz Online Payment (disabled)
                             <div class="payment-option border rounded p-3 mb-2 cursor-pointer"
                                  id="opt-sslcommerz"
                                  onclick="selectPayment('sslcommerz')"
@@ -88,6 +88,7 @@
                                     </div>
                                 </div>
                             </div>
+                            --}}
 
                             {{-- Cash on Delivery --}}
                             <div class="payment-option border rounded p-3 cursor-pointer"
@@ -109,12 +110,12 @@
 
                             {{-- Hidden input --}}
                             <input type="hidden" name="payment_method" id="paymentMethodInput"
-                                   value="{{ old('payment_method', 'sslcommerz') }}">
+                                   value="{{ old('payment_method') === 'sslcommerz' ? 'cod' : old('payment_method', 'cod') }}">
                         </div>
 
                         <button type="submit" class="btn btn-dark btn-block btn-lg" id="placeOrderBtn">
                             <i class="fas fa-lock mr-1"></i>
-                            <span id="btnText">Proceed to Payment</span>
+                            <span id="btnText">Place Order</span>
                         </button>
                     </form>
                 </div>
@@ -159,13 +160,14 @@
                 </div>
             </div>
 
-            {{-- SSLCommerz security badge --}}
+            {{-- SSLCommerz security badge (disabled)
             <div class="text-center mt-3">
                 <small class="text-muted">
                     <i class="fas fa-shield-alt text-success mr-1"></i>
                     Payments secured by <strong>SSLCommerz</strong>
                 </small>
             </div>
+            --}}
         </div>
     </div>
 </div>
@@ -173,16 +175,17 @@
 
 @push('scripts')
 <script>
-    // Initialise with the previously selected / default value
-    selectPayment(document.getElementById('paymentMethodInput').value || 'sslcommerz');
+    // Initialise with Cash on Delivery while online payment is disabled
+    selectPayment('cod');
 
     function selectPayment(method) {
         document.getElementById('paymentMethodInput').value = method;
 
-        // Reset both options
-        ['sslcommerz', 'cod'].forEach(m => {
+        // Reset available options
+        ['cod'].forEach(m => {
             const opt = document.getElementById('opt-' + m);
             const radio = document.getElementById('radio-' + m);
+            if (!opt || !radio) { return; }
             opt.style.borderColor = '#dee2e6';
             opt.style.background = '';
             radio.innerHTML = '';
@@ -192,17 +195,14 @@
         // Highlight selected
         const selected = document.getElementById('opt-' + method);
         const selectedRadio = document.getElementById('radio-' + method);
+        if (!selected || !selectedRadio) { return; }
         selected.style.borderColor = '#343a40';
         selected.style.background = '#f8f9fa';
         selectedRadio.innerHTML = '<div style="width:10px;height:10px;border-radius:50%;background:#343a40;"></div>';
 
         // Update button text
         const btnText = document.getElementById('btnText');
-        if (method === 'sslcommerz') {
-            btnText.textContent = 'Proceed to Payment';
-        } else {
-            btnText.textContent = 'Place Order';
-        }
+        btnText.textContent = method === 'sslcommerz' ? 'Proceed to Payment' : 'Place Order';
     }
 </script>
 @endpush

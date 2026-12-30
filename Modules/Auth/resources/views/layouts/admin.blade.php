@@ -46,12 +46,13 @@
         </ul>
 
         <ul class="navbar-nav ml-auto">
-            {{-- AI Copilot Quick Button --}}
+            {{-- AI Copilot Quick Button (disabled)
             <li class="nav-item">
                 <a class="nav-link text-primary font-weight-bold" id="admin-ai-nav-btn" href="#" role="button" title="Open ERP AI Copilot">
                     <i class="fas fa-brain mr-1"></i> <span class="d-none d-sm-inline">AI Copilot</span>
                 </a>
             </li>
+            --}}
 
             {{-- Notifications placeholder --}}
             <li class="nav-item dropdown">
@@ -202,8 +203,9 @@
     });
 </script>
 
-{{-- Admin ERP AI Copilot Widget --}}
+{{-- Admin ERP AI Copilot Widget (disabled)
 @include('auth::partials.ai-admin-widget')
+--}}
 
 @stack('scripts')
 </body>
