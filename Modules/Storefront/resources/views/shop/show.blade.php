@@ -1,4 +1,4 @@
-﻿@extends('storefront::layouts.shop')
+@extends('storefront::layouts.shop')
 
 @section('title', $product->name)
 

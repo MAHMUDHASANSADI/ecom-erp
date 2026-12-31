@@ -11,6 +11,15 @@
     });
 
     $currentRoute = request()->route()?->getName() ?? '';
+
+    // An exact match wins; otherwise highlight the closest parent (e.g. products.edit => products.index)
+    $navRoutes = $navTree->flatMap(fn($item) => $item->children->pluck('route_name')->push($item->route_name))->filter();
+    $activeNavRoute = $navRoutes->contains($currentRoute)
+        ? $currentRoute
+        : $navRoutes
+            ->filter(fn($name) => str_starts_with($currentRoute, Str::beforeLast(Str::finish($name, '.index'), '.index') . '.'))
+            ->sortByDesc(fn($name) => strlen($name))
+            ->first();
 @endphp
 
 {{-- Dashboard (always visible to authenticated users) --}}
@@ -31,7 +40,7 @@
         {{-- Has children: render as treeview menu --}}
         @php
             $hasActiveChild = $item->children->contains(fn($child) =>
-                $child->route_name && str_starts_with($currentRoute, rtrim($child->route_name, '.*'))
+                $child->route_name && $child->route_name === $activeNavRoute
             );
         @endphp
         <li class="nav-item has-treeview {{ $hasActiveChild ? 'menu-open' : '' }}">
@@ -48,7 +57,7 @@
                         @continue
                     @endif
                     @php
-                        $childActive = $child->route_name && str_starts_with($currentRoute, rtrim($child->route_name, '.*'));
+                        $childActive = $child->route_name && $child->route_name === $activeNavRoute;
                     @endphp
                     <li class="nav-item">
                         <a href="{{ ($child->route_name && \Illuminate\Support\Facades\Route::has($child->route_name)) ? route($child->route_name) : '#' }}"
@@ -63,7 +72,7 @@
     @else
         {{-- No children: flat item --}}
         @php
-            $itemActive = $item->route_name && str_starts_with($currentRoute, rtrim($item->route_name, '.*'));
+            $itemActive = $item->route_name && $item->route_name === $activeNavRoute;
         @endphp
         <li class="nav-item">
             <a href="{{ ($item->route_name && \Illuminate\Support\Facades\Route::has($item->route_name)) ? route($item->route_name) : '#' }}"
@@ -77,7 +86,7 @@
 
 {{-- Administration section (always shown to users with any admin permission) --}}
 @canany(['manage_users', 'manage_settings'])
-<li class="nav-header text-muted" style="font-size:.7rem; letter-spacing:.08em;">ADMINISTRATION</li>
+<li class="nav-header">Administration</li>
 @endcanany
 
 @can('manage_users')

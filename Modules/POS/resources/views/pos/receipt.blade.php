@@ -67,7 +67,7 @@
                 </div>
                 <div class="d-flex justify-content-between" style="font-size:.85rem;">
                     <span>Payment:</span>
-                    <span class="text-capitalize">{{ $sale->payment_method }}</span>
+                    <span>{{ ucfirst(str_replace('_', ' ', $sale->payment_method)) }}</span>
                 </div>
 
                 <div class="receipt-divider"></div>

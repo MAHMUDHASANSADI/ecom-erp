@@ -111,7 +111,7 @@ class PosController extends Controller
 
         $receiptFooter = Setting::getValue('receipt_footer', 'Thank you for your purchase!');
         $currencySymbol = Setting::getValue('currency_symbol', '$');
-        $appName = Setting::getValue('app_name', config('app.name'));
+        $appName = Setting::storeName();
 
         return view('pos::pos.receipt', compact('sale', 'receiptFooter', 'currencySymbol', 'appName'));
     }

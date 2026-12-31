@@ -92,10 +92,10 @@ class DashboardController extends Controller
 
         $monthlyChartData = null;
         if ($user->can('view_finance_reports')) {
-            $months = collect(range(5, 0))->map(fn ($offset) => now()->subMonths($offset));
+            $months = collect(range(5, 0))->map(fn ($offset) => now()->startOfMonth()->subMonths($offset));
 
             $revenueByMonth = Sale::completed()
-                ->where('created_at', '>=', now()->subMonths(5)->startOfMonth())
+                ->where('created_at', '>=', now()->startOfMonth()->subMonths(5))
                 ->select(
                     DB::raw('YEAR(created_at) as yr'),
                     DB::raw('MONTH(created_at) as mo'),

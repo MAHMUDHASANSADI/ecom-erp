@@ -55,6 +55,8 @@ class OrderController extends Controller
 
         $this->orders->updateStatus($order, $request->status);
 
-        return back()->with('success', "Order #{$order->id} status updated to \"{$request->status}\".");
+        $statusLabel = ucfirst(str_replace('_', ' ', $request->status));
+
+        return back()->with('success', "Order #{$order->id} status updated to {$statusLabel}.");
     }
 }

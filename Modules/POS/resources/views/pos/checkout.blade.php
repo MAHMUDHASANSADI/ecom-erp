@@ -11,13 +11,11 @@
 <style>
     .pos-product-card {
         cursor: pointer;
-        transition: transform .1s, box-shadow .1s;
-        border: 2px solid transparent;
+        transition: border-color .15s;
+        border: 1px solid var(--erp-line);
     }
     .pos-product-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0,0,0,.15);
-        border-color: #007bff;
+        border-color: var(--erp-green);
     }
     .pos-product-card.out-of-stock {
         opacity: .5;

@@ -12,83 +12,37 @@
 {{-- =====================================================================
      ROW 1 — Stat cards
      ===================================================================== --}}
-<div class="row">
-
-    @can('operate_pos')
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-info">
-            <div class="inner">
-                <h3>{{ $todaySalesCount ?? 0 }}</h3>
-                <p>Today's Transactions</p>
-            </div>
-            <div class="icon"><i class="fas fa-cash-register"></i></div>
-            <a href="{{ route('admin.pos.daily-summary') }}" class="small-box-footer">
-                View summary <i class="fas fa-arrow-circle-right"></i>
-            </a>
-        </div>
-    </div>
-    @endcan
-
+<div class="erp-stats">
     @can('view_finance_reports')
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-success">
-            <div class="inner">
-                <h3>{{ $currencySymbol }}{{ number_format($todayRevenue ?? 0, 2) }}</h3>
-                <p>Today's Revenue</p>
-            </div>
-            <div class="icon"><i class="fas fa-dollar-sign"></i></div>
-            <a href="{{ route('admin.finance.sales') }}" class="small-box-footer">
-                Sales report <i class="fas fa-arrow-circle-right"></i>
-            </a>
-        </div>
-    </div>
+    <a class="erp-stat" href="{{ route('admin.finance.sales') }}">
+        <span class="erp-stat-top">Today's revenue <span class="erp-stat-icon" aria-hidden="true"><i class="fas fa-coins"></i></span></span>
+        <strong>{{ $currencySymbol }}{{ number_format($todayRevenue ?? 0, 2) }}</strong>
+    </a>
     @endcan
-
-    @can('view_inventory')
-    <div class="col-lg-3 col-6">
-        <div class="small-box {{ ($lowStockCount ?? 0) > 0 ? 'bg-warning' : 'bg-secondary' }}">
-            <div class="inner">
-                <h3>{{ $lowStockCount ?? 0 }}</h3>
-                <p>Low Stock Alerts</p>
-            </div>
-            <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
-            <a href="{{ route('admin.inventory.index', ['low_stock' => 1]) }}" class="small-box-footer">
-                View inventory <i class="fas fa-arrow-circle-right"></i>
-            </a>
-        </div>
-    </div>
+    @can('operate_pos')
+    <a class="erp-stat" href="{{ route('admin.pos.daily-summary') }}">
+        <span class="erp-stat-top">Today's transactions <span class="erp-stat-icon is-info" aria-hidden="true"><i class="fas fa-cash-register"></i></span></span>
+        <strong>{{ $todaySalesCount ?? 0 }}</strong>
+    </a>
     @endcan
-
     @can('view_orders')
-    <div class="col-lg-3 col-6">
-        <div class="small-box {{ ($pendingOrdersCount ?? 0) > 0 ? 'bg-danger' : 'bg-secondary' }}">
-            <div class="inner">
-                <h3>{{ $pendingOrdersCount ?? 0 }}</h3>
-                <p>Pending Orders</p>
-            </div>
-            <div class="icon"><i class="fas fa-shopping-cart"></i></div>
-            <a href="{{ route('admin.orders.index', ['status' => 'pending']) }}" class="small-box-footer">
-                View orders <i class="fas fa-arrow-circle-right"></i>
-            </a>
-        </div>
-    </div>
+    <a class="erp-stat" href="{{ route('admin.orders.index', ['status' => 'pending']) }}">
+        <span class="erp-stat-top">Pending orders <span class="erp-stat-icon{{ ($pendingOrdersCount ?? 0) > 0 ? ' is-danger' : '' }}" aria-hidden="true"><i class="fas fa-clock"></i></span></span>
+        <strong>{{ $pendingOrdersCount ?? 0 }}</strong>
+    </a>
     @endcan
-
+    @can('view_inventory')
+    <a class="erp-stat" href="{{ route('admin.inventory.index', ['low_stock' => 1]) }}">
+        <span class="erp-stat-top">Low stock alerts <span class="erp-stat-icon{{ ($lowStockCount ?? 0) > 0 ? ' is-warning' : '' }}" aria-hidden="true"><i class="fas fa-triangle-exclamation"></i></span></span>
+        <strong>{{ $lowStockCount ?? 0 }}</strong>
+    </a>
+    @endcan
     @can('view_products')
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-primary">
-            <div class="inner">
-                <h3>{{ $totalProducts ?? 0 }}</h3>
-                <p>Active Products</p>
-            </div>
-            <div class="icon"><i class="fas fa-box-open"></i></div>
-            <a href="{{ route('admin.products.index') }}" class="small-box-footer">
-                View catalog <i class="fas fa-arrow-circle-right"></i>
-            </a>
-        </div>
-    </div>
+    <a class="erp-stat" href="{{ route('admin.products.index') }}">
+        <span class="erp-stat-top">Active products <span class="erp-stat-icon" aria-hidden="true"><i class="fas fa-box-open"></i></span></span>
+        <strong>{{ $totalProducts ?? 0 }}</strong>
+    </a>
     @endcan
-
 </div>
 
 {{-- =====================================================================
@@ -102,7 +56,7 @@
         <div class="card card-outline card-success">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-chart-area mr-2"></i>Revenue — Last 6 Months
+                    <i class="fas fa-chart-area mr-2"></i>Revenue, last 6 months
                 </h3>
                 <div class="card-tools">
                     <a href="{{ route('admin.finance.sales') }}" class="btn btn-sm btn-outline-success">
@@ -111,28 +65,22 @@
                 </div>
             </div>
             <div class="card-body">
-                <canvas id="revenueChart" height="100"></canvas>
+                <div class="erp-chart"><canvas id="revenueChart" role="img" aria-label="Bar chart of revenue for the last 6 months"></canvas></div>
             </div>
             @if(isset($thisMonthRevenue) && isset($thisMonthExpenses))
-            <div class="card-footer d-flex justify-content-around text-center">
+            @php $net = $thisMonthRevenue - $thisMonthExpenses; @endphp
+            <div class="card-footer erp-figures">
                 <div>
-                    <span class="text-muted" style="font-size:.8rem;">This Month Revenue</span>
-                    <div class="font-weight-bold text-success">
-                        {{ $currencySymbol }}{{ number_format($thisMonthRevenue, 2) }}
-                    </div>
+                    <span>Revenue this month</span>
+                    <strong>{{ $currencySymbol }}{{ number_format($thisMonthRevenue, 2) }}</strong>
                 </div>
                 <div>
-                    <span class="text-muted" style="font-size:.8rem;">This Month Expenses</span>
-                    <div class="font-weight-bold text-danger">
-                        {{ $currencySymbol }}{{ number_format($thisMonthExpenses, 2) }}
-                    </div>
+                    <span>Expenses this month</span>
+                    <strong>{{ $currencySymbol }}{{ number_format($thisMonthExpenses, 2) }}</strong>
                 </div>
                 <div>
-                    <span class="text-muted" style="font-size:.8rem;">Estimated Net</span>
-                    @php $net = $thisMonthRevenue - $thisMonthExpenses; @endphp
-                    <div class="font-weight-bold {{ $net >= 0 ? 'text-success' : 'text-danger' }}">
-                        {{ $currencySymbol }}{{ number_format($net, 2) }}
-                    </div>
+                    <span>Estimated net</span>
+                    <strong class="{{ $net >= 0 ? 'text-success' : 'text-danger' }}">{{ $net < 0 ? '−' : '' }}{{ $currencySymbol }}{{ number_format(abs($net), 2) }}</strong>
                 </div>
             </div>
             @endif
@@ -145,59 +93,27 @@
     <div class="@can('view_finance_reports') col-md-4 @else col-md-6 @endcan">
         <div class="card card-outline card-primary">
             <div class="card-header">
-                <h3 class="card-title"><i class="fas fa-bolt mr-2"></i>Quick Actions</h3>
+                <h3 class="card-title"><i class="fas fa-bolt mr-2"></i>Quick actions</h3>
             </div>
-            <div class="card-body">
-                <div class="row">
-                    @can('operate_pos')
-                    <div class="col-6 mb-3">
-                        <a href="{{ route('admin.pos.index') }}" class="btn btn-block btn-outline-primary">
-                            <i class="fas fa-cash-register fa-lg d-block mb-1"></i>
-                            Open POS
-                        </a>
-                    </div>
-                    @endcan
-                    @can('manage_products')
-                    <div class="col-6 mb-3">
-                        <a href="{{ route('admin.products.create') }}" class="btn btn-block btn-outline-success">
-                            <i class="fas fa-plus-circle fa-lg d-block mb-1"></i>
-                            Add Product
-                        </a>
-                    </div>
-                    @endcan
-                    @can('manage_inventory')
-                    <div class="col-6 mb-3">
-                        <a href="{{ route('admin.inventory.adjust') }}" class="btn btn-block btn-outline-warning">
-                            <i class="fas fa-boxes fa-lg d-block mb-1"></i>
-                            Adjust Stock
-                        </a>
-                    </div>
-                    @endcan
-                    @can('manage_expenses')
-                    <div class="col-6 mb-3">
-                        <a href="{{ route('admin.finance.expenses.create') }}" class="btn btn-block btn-outline-danger">
-                            <i class="fas fa-receipt fa-lg d-block mb-1"></i>
-                            Log Expense
-                        </a>
-                    </div>
-                    @endcan
-                    @can('view_finance_reports')
-                    <div class="col-6 mb-3">
-                        <a href="{{ route('admin.finance.profit') }}" class="btn btn-block btn-outline-info">
-                            <i class="fas fa-chart-line fa-lg d-block mb-1"></i>
-                            Profit Report
-                        </a>
-                    </div>
-                    @endcan
-                    @can('view_orders')
-                    <div class="col-6 mb-3">
-                        <a href="{{ route('admin.orders.index') }}" class="btn btn-block btn-outline-secondary">
-                            <i class="fas fa-shopping-bag fa-lg d-block mb-1"></i>
-                            View Orders
-                        </a>
-                    </div>
-                    @endcan
-                </div>
+            <div class="card-body erp-actions">
+                @can('operate_pos')
+                <a href="{{ route('admin.pos.index') }}"><i class="fas fa-cash-register" aria-hidden="true"></i> Open POS</a>
+                @endcan
+                @can('manage_products')
+                <a href="{{ route('admin.products.create') }}"><i class="fas fa-plus" aria-hidden="true"></i> Add product</a>
+                @endcan
+                @can('manage_inventory')
+                <a href="{{ route('admin.inventory.adjust') }}"><i class="fas fa-boxes" aria-hidden="true"></i> Adjust stock</a>
+                @endcan
+                @can('manage_expenses')
+                <a href="{{ route('admin.finance.expenses.create') }}"><i class="fas fa-receipt" aria-hidden="true"></i> Log expense</a>
+                @endcan
+                @can('view_finance_reports')
+                <a href="{{ route('admin.finance.profit') }}"><i class="fas fa-chart-line" aria-hidden="true"></i> Profit report</a>
+                @endcan
+                @can('view_orders')
+                <a href="{{ route('admin.orders.index') }}"><i class="fas fa-shopping-bag" aria-hidden="true"></i> View orders</a>
+                @endcan
             </div>
         </div>
     </div>
@@ -215,7 +131,7 @@
     <div class="col-md-6">
         <div class="card card-outline card-info">
             <div class="card-header">
-                <h3 class="card-title"><i class="fas fa-history mr-2"></i>Recent Sales</h3>
+                <h3 class="card-title"><i class="fas fa-history mr-2"></i>Recent sales</h3>
                 <div class="card-tools">
                     <a href="{{ route('admin.finance.sales') }}" class="btn btn-sm btn-outline-info">
                         All sales
@@ -236,23 +152,23 @@
                     <tbody>
                         @foreach($recentSales as $sale)
                         <tr>
-                            <td><strong>{{ $sale->sale_number }}</strong></td>
-                            <td>
+                            <td class="text-nowrap"><strong>{{ $sale->sale_number }}</strong></td>
+                            <td class="text-nowrap">
                                 <span title="{{ $sale->created_at->format('d M Y H:i') }}">
                                     {{ $sale->created_at->diffForHumans() }}
                                 </span>
                             </td>
                             <td>
-                                <span class="badge badge-secondary text-capitalize">
-                                    {{ $sale->payment_method }}
+                                <span class="badge badge-secondary">
+                                    {{ ucfirst(str_replace('_', ' ', $sale->payment_method)) }}
                                 </span>
                             </td>
-                            <td class="text-right font-weight-bold text-success">
+                            <td class="text-right font-weight-bold">
                                 {{ $currencySymbol }}{{ number_format($sale->total, 2) }}
                             </td>
                             <td>
                                 <a href="{{ route('admin.pos.sales.receipt', $sale) }}"
-                                   class="btn btn-xs btn-outline-secondary p-0 px-1">
+                                   class="btn btn-xs btn-outline-secondary" aria-label="View receipt {{ $sale->sale_number }}">
                                     <i class="fas fa-receipt"></i>
                                 </a>
                             </td>
@@ -278,7 +194,7 @@
                     <div class="card-header">
                         <h3 class="card-title">
                             <i class="fas fa-exclamation-triangle mr-2 text-warning"></i>
-                            Low Stock
+                            Low stock
                             <span class="badge badge-warning ml-1">≤ {{ $threshold }} units</span>
                         </h3>
                         <div class="card-tools">
@@ -308,7 +224,7 @@
                                     @can('manage_inventory')
                                     <td class="text-right" style="width:80px;">
                                         <a href="{{ route('admin.inventory.adjust', ['product_id' => $p->id]) }}"
-                                           class="btn btn-xs btn-success p-0 px-2" style="font-size:.75rem;">
+                                           class="btn btn-xs btn-success">
                                             Restock
                                         </a>
                                     </td>
@@ -331,11 +247,11 @@
                     <div class="card-header">
                         <h3 class="card-title">
                             <i class="fas fa-clock mr-2 text-danger"></i>
-                            Pending Orders
+                            Pending orders
                         </h3>
                         <div class="card-tools">
                             <a href="{{ route('admin.orders.index', ['status' => 'pending']) }}"
-                               class="btn btn-sm btn-outline-danger">
+                               class="btn btn-sm btn-outline-secondary">
                                 View all
                             </a>
                         </div>
@@ -357,7 +273,7 @@
                                     </td>
                                     <td class="text-right">
                                         <a href="{{ route('admin.orders.show', $order) }}"
-                                           class="btn btn-xs btn-outline-danger p-0 px-2" style="font-size:.75rem;">
+                                           class="btn btn-xs btn-outline-secondary">
                                             Process
                                         </a>
                                     </td>
@@ -379,7 +295,8 @@
 {{-- =====================================================================
      ROW 4 — System info
      ===================================================================== --}}
-<!-- <div class="row">
+{{--
+<div class="row">
     <div class="col-md-6">
         <div class="card card-outline card-secondary">
             <div class="card-header">
@@ -425,7 +342,8 @@
             </div>
         </div>
     </div>
-</div> -->
+</div>
+--}}
 
 @endsection
 
@@ -435,6 +353,8 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 <script>
 const ctx = document.getElementById('revenueChart').getContext('2d');
+Chart.defaults.font.family = '"DM Sans", system-ui, sans-serif';
+Chart.defaults.color = '#5c685f';
 const labels = @json(array_column($monthlyChartData, 'label'));
 const revenues = @json(array_column($monthlyChartData, 'revenue'));
 
@@ -445,14 +365,15 @@ new Chart(ctx, {
         datasets: [{
             label: 'Revenue ({{ $currencySymbol }})',
             data: revenues,
-            backgroundColor: 'rgba(40, 167, 69, 0.7)',
-            borderColor: 'rgba(40, 167, 69, 1)',
-            borderWidth: 1,
+            backgroundColor: '#2b5a3e',
+            hoverBackgroundColor: '#1f452f',
             borderRadius: 4,
+            maxBarThickness: 48,
         }]
     },
     options: {
         responsive: true,
+        maintainAspectRatio: false,
         plugins: {
             legend: { display: false },
             tooltip: {
@@ -462,8 +383,10 @@ new Chart(ctx, {
             }
         },
         scales: {
+            x: { grid: { display: false } },
             y: {
                 beginAtZero: true,
+                grid: { color: '#edf0ea', drawBorder: false },
                 ticks: {
                     callback: val => '{{ $currencySymbol }}' + val.toLocaleString()
                 }

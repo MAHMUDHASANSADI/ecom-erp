@@ -72,7 +72,7 @@
             <span class="info-box-icon"><i class="fas fa-chart-line"></i></span>
             <div class="info-box-content">
                 <span class="info-box-text">Net Profit</span>
-                <span class="info-box-number">{{ $currencySymbol }}{{ number_format($netProfit, 2) }}</span>
+                <span class="info-box-number">{{ $netProfit < 0 ? '−' : '' }}{{ $currencySymbol }}{{ number_format(abs($netProfit), 2) }}</span>
             </div>
         </div>
     </div>
@@ -109,7 +109,7 @@
                         <tr class="table-light">
                             <td><strong>Gross Profit</strong> <small class="text-muted">({{ $grossMarginPct }}% margin)</small></td>
                             <td class="text-right font-weight-bold {{ $grossProfit >= 0 ? 'text-success' : 'text-danger' }}">
-                                {{ $currencySymbol }}{{ number_format($grossProfit, 2) }}
+                                {{ $grossProfit < 0 ? '−' : '' }}{{ $currencySymbol }}{{ number_format(abs($grossProfit), 2) }}
                             </td>
                         </tr>
                         <tr class="table-danger">
@@ -124,7 +124,7 @@
                         <tr class="{{ $netProfit >= 0 ? 'table-success' : 'table-danger' }}">
                             <td><strong>Net Profit</strong></td>
                             <td class="text-right h5 mb-0 font-weight-bold {{ $netProfit >= 0 ? 'text-success' : 'text-danger' }}">
-                                {{ $currencySymbol }}{{ number_format($netProfit, 2) }}
+                                {{ $netProfit < 0 ? '−' : '' }}{{ $currencySymbol }}{{ number_format(abs($netProfit), 2) }}
                             </td>
                         </tr>
                     </tbody>
@@ -187,7 +187,7 @@
                             <td class="text-right">{{ $currencySymbol }}{{ number_format($rev, 2) }}</td>
                             <td class="text-right text-danger">{{ $currencySymbol }}{{ number_format($exp, 2) }}</td>
                             <td class="text-right {{ $net >= 0 ? 'text-success' : 'text-danger' }}">
-                                {{ $currencySymbol }}{{ number_format($net, 2) }}
+                                {{ $net < 0 ? '−' : '' }}{{ $currencySymbol }}{{ number_format(abs($net), 2) }}
                             </td>
                         </tr>
                         @endforeach
@@ -200,7 +200,7 @@
                                 {{ $currencySymbol }}{{ number_format(array_sum($yearlyMonthlyExpenses), 2) }}
                             </td>
                             <td class="text-right {{ $yearNetTotal >= 0 ? 'text-success' : 'text-danger' }}">
-                                {{ $currencySymbol }}{{ number_format($yearNetTotal, 2) }}
+                                {{ $yearNetTotal < 0 ? '−' : '' }}{{ $currencySymbol }}{{ number_format(abs($yearNetTotal), 2) }}
                             </td>
                         </tr>
                     </tfoot>

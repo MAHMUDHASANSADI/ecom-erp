@@ -2,8 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     @php
-        $configuredName = \Modules\Auth\Models\Setting::getValue('app_name', config('app.name'));
-        $storeName = $configuredName && $configuredName !== 'Laravel' ? $configuredName : 'Khidmah Foods';
+        $storeName = \Modules\Auth\Models\Setting::storeName();
         $shopCategories = $topCategories ?? \Modules\Catalog\Models\Category::active()->topLevel()->orderBy('name')->get();
         $cartCount = array_sum(array_column(session('storefront_cart', []), 'quantity'));
     @endphp
@@ -16,7 +15,8 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="{{ asset('storefront/shop.css') }}">
+    <link rel="stylesheet" href="{{ asset('storefront/shop.css') }}?v={{ filemtime(public_path('storefront/shop.css')) }}">
+    <link rel="stylesheet" href="{{ asset('shared/toast.css') }}?v={{ filemtime(public_path('shared/toast.css')) }}">
     @stack('styles')
 </head>
 <body class="storefront d-flex flex-column min-vh-100">
@@ -59,66 +59,37 @@
     @yield('content')
 </main>
 
-@if(session('success') || session('error'))
-    <div class="shop-toast-stack" aria-live="polite" aria-atomic="true">
-        @if(session('success'))
-            <div class="shop-toast" role="status" data-shop-toast>
-                <span class="shop-toast-icon" aria-hidden="true"><i class="fas fa-check"></i></span>
-                <div class="shop-toast-body">
-                    <span class="shop-toast-title">Success</span>
-                    <span>{{ session('success') }}</span>
-                </div>
-                <button type="button" class="shop-toast-close" aria-label="Dismiss">&times;</button>
-                <span class="shop-toast-progress" aria-hidden="true"></span>
-            </div>
-        @endif
-        @if(session('error'))
-            <div class="shop-toast shop-toast-error" role="alert" data-shop-toast>
-                <span class="shop-toast-icon" aria-hidden="true"><i class="fas fa-exclamation"></i></span>
-                <div class="shop-toast-body">
-                    <span class="shop-toast-title">Notice</span>
-                    <span>{{ session('error') }}</span>
-                </div>
-                <button type="button" class="shop-toast-close" aria-label="Dismiss">&times;</button>
-                <span class="shop-toast-progress" aria-hidden="true"></span>
-            </div>
-        @endif
-    </div>
-@endif
+@include('partials.toasts')
 
 <footer class="shop-footer mt-auto">
     <div class="shop-shell shop-footer-inner">
-        <a class="shop-brand" href="{{ route('storefront.products.index') }}">
-            <span class="shop-mark" aria-hidden="true"><i class="fas fa-seedling"></i></span>
-            {{ $storeName }}
-        </a>
-        <nav aria-label="Footer">
-            <a href="{{ route('storefront.products.index') }}">Shop</a>
+        <div class="shop-footer-brand">
+            <a class="shop-brand" href="{{ route('storefront.products.index') }}">
+                <span class="shop-mark" aria-hidden="true"><i class="fas fa-seedling"></i></span>
+                {{ $storeName }}
+            </a>
+            <p>Tech, clothing, pantry staples and desk essentials in one place.</p>
+        </div>
+        <nav aria-label="Shop categories">
+            <h2>Shop</h2>
+            <a href="{{ route('storefront.products.index') }}">All products</a>
+            @foreach($shopCategories->take(5) as $category)
+                <a href="{{ route('storefront.products.category', $category->slug) }}">{{ $category->name }}</a>
+            @endforeach
+        </nav>
+        <nav aria-label="Company">
+            <h2>Company</h2>
             <a href="{{ route('storefront.about') }}">About us</a>
             <a href="{{ route('storefront.contact') }}">Contact</a>
         </nav>
+    </div>
+    <div class="shop-shell shop-footer-legal">
         <small>&copy; {{ date('Y') }} {{ $storeName }}</small>
     </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-document.querySelectorAll('[data-shop-toast]').forEach(toast => {
-    const close = () => {
-        if (toast.classList.contains('is-hiding')) { return; }
-        toast.classList.remove('is-visible');
-        toast.classList.add('is-hiding');
-        setTimeout(() => toast.remove(), 240);
-    };
-    const progress = toast.querySelector('.shop-toast-progress');
-    if (progress) {
-        progress.addEventListener('animationend', close);
-    }
-    toast.querySelector('.shop-toast-close')?.addEventListener('click', close);
-    requestAnimationFrame(() => toast.classList.add('is-visible'));
-});
-</script>
 {{-- @include('storefront::partials.ai-chat-widget') --}}
 @stack('scripts')
 </body>

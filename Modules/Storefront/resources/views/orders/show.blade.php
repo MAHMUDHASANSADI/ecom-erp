@@ -76,7 +76,7 @@
                     <dd class="col-sm-9">{{ $order->address }}</dd>
 
                     <dt class="col-sm-3 text-muted">Payment</dt>
-                    <dd class="col-sm-9">Cash on Delivery</dd>
+                    <dd class="col-sm-9">{{ $order->payment_method === 'sslcommerz' ? 'Online payment' : 'Cash on delivery' }}</dd>
 
                     <dt class="col-sm-3 text-muted">Placed</dt>
                     <dd class="col-sm-9">{{ $order->created_at->format('d M Y H:i') }}</dd>
@@ -114,7 +114,7 @@
                 @endphp
                 <span class="badge badge-{{ $statusColors[$order->status] ?? 'secondary' }} px-4 py-2"
                       style="font-size:1rem;">
-                    {{ ucfirst($order->status) }}
+                    {{ ucfirst(str_replace('_', ' ', $order->status)) }}
                 </span>
             </div>
 

@@ -95,7 +95,7 @@
                             ];
                         @endphp
                         <span class="badge badge-{{ $statusColors[$order->status] ?? 'secondary' }}">
-                            {{ ucfirst($order->status) }}
+                            {{ ucfirst(str_replace('_', ' ', $order->status)) }}
                         </span>
                     </td>
                     <td>{{ $order->created_at->format('d M Y H:i') }}</td>

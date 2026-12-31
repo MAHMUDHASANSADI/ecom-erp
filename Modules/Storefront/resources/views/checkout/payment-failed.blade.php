@@ -3,56 +3,44 @@
 @section('title', 'Payment Failed')
 
 @section('content')
-<div class="container mt-5" style="max-width:600px;">
-    <div class="text-center mb-4">
-        <i class="fas fa-times-circle text-danger" style="font-size:4rem;"></i>
-        <h3 class="font-weight-bold mt-3">Payment Failed</h3>
-        <p class="text-muted">
+@php $currency = \Modules\Auth\Models\Setting::getValue('currency_symbol', '$'); @endphp
+
+<div class="shop-shell shop-page shop-page-narrow">
+    <div class="shop-result shop-result-error">
+        <span class="shop-result-icon" aria-hidden="true"><i class="fas fa-exclamation"></i></span>
+        <h1>Payment failed</h1>
+        <p>
             Your payment could not be processed.
-            Your order <strong>#{{ $order->id }}</strong> has been placed but is awaiting payment.
+            Order <strong>#{{ $order->id }}</strong> has been placed but is awaiting payment.
         </p>
     </div>
 
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
-            <dl class="row mb-0">
-                <dt class="col-5 text-muted">Order #</dt>
-                <dd class="col-7"><strong>{{ $order->id }}</strong></dd>
+    <section class="shop-panel" aria-label="Order details">
+        <dl class="shop-details">
+            <dt>Order</dt>
+            <dd>#{{ $order->id }}</dd>
+            <dt>Status</dt>
+            <dd><span class="shop-status shop-status-error">Payment failed</span></dd>
+            <dt>Amount</dt>
+            <dd><strong>{{ $currency }}{{ number_format($order->total, 2) }}</strong></dd>
+        </dl>
+    </section>
 
-                <dt class="col-5 text-muted">Status</dt>
-                <dd class="col-7">
-                    <span class="badge badge-danger">Payment Failed</span>
-                </dd>
-
-                <dt class="col-5 text-muted">Amount</dt>
-                <dd class="col-7">${{ number_format($order->total, 2) }}</dd>
-            </dl>
-        </div>
-    </div>
-
-    <div class="d-flex flex-column flex-sm-row justify-content-center" style="gap:.75rem;">
+    <div class="shop-page-actions">
         {{-- Retry with SSLCommerz (disabled)
-        <a href="{{ route('storefront.payment.retry', $order) }}"
-           class="btn btn-success btn-lg px-4">
-            <i class="fas fa-redo mr-1"></i> Retry Payment
-        </a>
+        <a href="{{ route('storefront.payment.retry', $order) }}" class="shop-button">Retry payment</a>
         --}}
 
         {{-- Switch to COD --}}
         <form method="POST" action="{{ route('storefront.payment.switch-to-cod', $order) }}">
             @csrf
-            <button type="submit" class="btn btn-outline-secondary btn-lg px-4">
-                <i class="fas fa-truck mr-1"></i> Switch to Cash on Delivery
-            </button>
+            <button type="submit" class="shop-button">Switch to cash on delivery</button>
         </form>
-
-        <a href="{{ route('storefront.products.index') }}" class="btn btn-outline-dark btn-lg px-4">
-            <i class="fas fa-arrow-left mr-1"></i> Continue Shopping
-        </a>
+        <a href="{{ route('storefront.products.index') }}" class="shop-button shop-button-outline">Continue shopping</a>
     </div>
 
-    <p class="text-center text-muted mt-4" style="font-size:.85rem;">
-        Need help? Contact us and quote order #{{ $order->id }}.
+    <p class="shop-help">
+        Need help? <a href="{{ route('storefront.contact') }}">Contact us</a> and quote order #{{ $order->id }}.
     </p>
 </div>
 @endsection

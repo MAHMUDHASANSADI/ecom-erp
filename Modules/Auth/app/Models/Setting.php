@@ -20,6 +20,16 @@ class Setting extends Model
     }
 
     /**
+     * The store name shown across the storefront, admin panel and login page.
+     */
+    public static function storeName(): string
+    {
+        $name = static::getValue('app_name', config('app.name'));
+
+        return $name && $name !== 'Laravel' ? $name : 'Khidmah Foods';
+    }
+
+    /**
      * Set (upsert) a setting value by key.
      */
     public static function setValue(string $key, mixed $value, string $group = 'general'): void

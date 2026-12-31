@@ -236,7 +236,7 @@ class ReportController extends Controller
 
         $totalRevenue = round((float) $sales->sum('total'), 2);
         $currencySymbol = Setting::getValue('currency_symbol', '$');
-        $appName = Setting::getValue('app_name', config('app.name'));
+        $appName = Setting::storeName();
 
         $pdf = Pdf::loadView('finance::reports.pdf.sales', compact(
             'sales', 'totalRevenue', 'month', 'year', 'currencySymbol', 'appName'
@@ -272,7 +272,7 @@ class ReportController extends Controller
         $grossMarginPct = $revenue > 0 ? round(($grossProfit / $revenue) * 100, 1) : 0;
 
         $currencySymbol = Setting::getValue('currency_symbol', '$');
-        $appName = Setting::getValue('app_name', config('app.name'));
+        $appName = Setting::storeName();
 
         $pdf = Pdf::loadView('finance::reports.pdf.profit', compact(
             'revenue', 'cogs', 'grossProfit', 'netProfit', 'grossMarginPct',

@@ -22,7 +22,7 @@ class OrderConfirmationMail extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        $appName = Setting::getValue('app_name', config('app.name'));
+        $appName = Setting::storeName();
 
         return new Envelope(
             subject: "Order Confirmation – {$this->order->id} | {$appName}",

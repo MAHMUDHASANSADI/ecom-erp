@@ -1,86 +1,78 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
+    @php $storeName = \Modules\Auth\Models\Setting::storeName(); @endphp
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login — {{ config('app.name') }}</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <style>
-        body { background: #343a40; }
-        .login-box { margin: 8vh auto; }
-        .login-card-body { border-radius: .5rem; }
-    </style>
+    <title>Sign in — {{ $storeName }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="{{ asset('admin-assets/admin.css') }}?v={{ filemtime(public_path('admin-assets/admin.css')) }}">
 </head>
-<body class="hold-transition login-page">
-<div class="login-box">
-    <div class="card card-outline card-primary">
-        <div class="card-header text-center">
-            <a href="#" class="h1"><i class="fas fa-store-alt mr-2"></i><b>{{ config('app.name') }}</b></a>
+<body class="auth">
+<main class="auth-main">
+    <div class="auth-panel">
+        <div class="auth-brand">
+            <span class="erp-mark" aria-hidden="true"><i class="fas fa-seedling"></i></span>
+            {{ $storeName }}
         </div>
-        <div class="card-body login-card-body">
-            <p class="login-box-msg">Sign in to your account</p>
 
-            @if($errors->any())
-                <div class="alert alert-danger alert-dismissible">
-                    <button type="button" class="close" data-dismiss="alert">&times;</button>
-                    @foreach($errors->all() as $error)
-                        <p class="mb-0">{{ $error }}</p>
-                    @endforeach
+        <h1>Sign in</h1>
+        <p class="auth-intro">Manage your store, stock and sales.</p>
+
+        @if($errors->any())
+            <div class="auth-error" role="alert">
+                @foreach($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('login.post') }}">
+            @csrf
+
+            <div class="auth-field">
+                <label for="email">Email address</label>
+                <div class="auth-input">
+                    <input type="email" id="email" name="email" value="{{ old('email') }}"
+                           autocomplete="username" @error('email') aria-invalid="true" @enderror autofocus required>
                 </div>
-            @endif
+            </div>
 
-            <form method="POST" action="{{ route('login.post') }}">
-                @csrf
-
-                <div class="input-group mb-3">
-                    <input type="email"
-                           name="email"
-                           value="{{ old('email') }}"
-                           class="form-control @error('email') is-invalid @enderror"
-                           placeholder="Email address"
-                           autofocus
-                           required>
-                    <div class="input-group-append">
-                        <div class="input-group-text"><span class="fas fa-envelope"></span></div>
-                    </div>
+            <div class="auth-field">
+                <label for="password">Password</label>
+                <div class="auth-input">
+                    <input type="password" id="password" name="password"
+                           autocomplete="current-password" @error('password') aria-invalid="true" @enderror required>
+                    <button type="button" class="auth-reveal" id="password-reveal" aria-label="Show password" aria-pressed="false">
+                        <i class="far fa-eye" aria-hidden="true"></i>
+                    </button>
                 </div>
+            </div>
 
-                <div class="input-group mb-3">
-                    <input type="password"
-                           name="password"
-                           class="form-control @error('password') is-invalid @enderror"
-                           placeholder="Password"
-                           required>
-                    <div class="input-group-append">
-                        <div class="input-group-text"><span class="fas fa-lock"></span></div>
-                    </div>
-                </div>
+            <label class="auth-remember" for="remember">
+                <input type="checkbox" name="remember" id="remember" value="1">
+                Remember me
+            </label>
 
-                <div class="row mb-3">
-                    <div class="col-8">
-                        <div class="icheck-primary">
-                            <input type="checkbox" name="remember" id="remember" value="1">
-                            <label for="remember">Remember Me</label>
-                        </div>
-                    </div>
-                </div>
+            <button type="submit" class="auth-submit">Sign in</button>
+        </form>
 
-                <div class="row">
-                    <div class="col-12">
-                        <button type="submit" class="btn btn-primary btn-block">
-                            <i class="fas fa-sign-in-alt mr-1"></i> Sign In
-                        </button>
-                    </div>
-                </div>
-            </form>
-        </div>
+        <a class="auth-back" href="{{ route('storefront.products.index') }}">Back to the shop</a>
     </div>
-</div>
+</main>
+<div class="auth-art" aria-hidden="true"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
+<script>
+    document.getElementById('password-reveal').addEventListener('click', function () {
+        const input = document.getElementById('password');
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        this.setAttribute('aria-pressed', String(show));
+        this.querySelector('i').className = show ? 'far fa-eye-slash' : 'far fa-eye';
+    });
+</script>
 </body>
 </html>

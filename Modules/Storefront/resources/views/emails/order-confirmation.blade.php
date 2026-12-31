@@ -62,7 +62,7 @@
 </div>
 
 <div class="footer">
-    <p>{{ \Modules\Auth\Models\Setting::getValue('app_name', config('app.name')) }}</p>
+    <p>{{ \Modules\Auth\Models\Setting::storeName() }}</p>
 </div>
 </body>
 </html>

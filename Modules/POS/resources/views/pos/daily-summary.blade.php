@@ -86,7 +86,7 @@
                     <tbody>
                         @forelse($summary['by_payment_method'] as $method => $amount)
                         <tr>
-                            <td class="text-capitalize">{{ $method }}</td>
+                            <td>{{ ucfirst(str_replace('_', ' ', $method)) }}</td>
                             <td class="text-right font-weight-bold">
                                 {{ $currencySymbol }}{{ number_format($amount, 2) }}
                             </td>
@@ -135,8 +135,8 @@
                             <td>{{ $sale->created_at->format('H:i') }}</td>
                             <td>{{ $sale->cashier->name ?? '—' }}</td>
                             <td>
-                                <span class="badge badge-secondary text-capitalize">
-                                    {{ $sale->payment_method }}
+                                <span class="badge badge-secondary">
+                                    {{ ucfirst(str_replace('_', ' ', $sale->payment_method)) }}
                                 </span>
                             </td>
                             <td class="text-right font-weight-bold text-success">

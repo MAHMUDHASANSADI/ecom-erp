@@ -3,111 +3,77 @@
 @section('title', 'Your Cart')
 
 @section('content')
-<div class="container mt-4" style="max-width:820px;">
+@php
+    $currency = \Modules\Auth\Models\Setting::getValue('currency_symbol', '$');
+    $cartTotal = collect($cart)->sum(fn($i) => $i['price'] * $i['quantity']);
+@endphp
 
-    <h4 class="font-weight-bold mb-4"><i class="fas fa-shopping-cart mr-2"></i>Your Cart</h4>
+<div class="shop-shell shop-page">
+    <div class="shop-page-heading">
+        <h1>Your cart</h1>
+    </div>
 
     @if(empty($cart))
-        <div class="text-center py-5 text-muted">
-            <i class="fas fa-cart-arrow-down fa-3x mb-3 d-block"></i>
-            <p class="mb-3">Your cart is empty.</p>
-            <a href="{{ route('storefront.products.index') }}" class="btn btn-dark">
-                <i class="fas fa-arrow-left mr-1"></i> Continue Shopping
-            </a>
+        <div class="catalog-empty">
+            <i class="fas fa-bag-shopping fa-2x" aria-hidden="true"></i>
+            <h2>Your cart is empty</h2>
+            <p>Items you add will show up here.</p>
+            <a href="{{ route('storefront.products.index') }}" class="shop-button">Browse products</a>
         </div>
     @else
-        <div class="card border-0 shadow-sm">
-            <div class="card-body p-0 table-responsive">
-                <table class="table mb-0">
-                    <thead class="thead-light">
-                        <tr>
-                            <th style="width:60px;"></th>
-                            <th>Product</th>
-                            <th class="text-center" style="width:140px;">Quantity</th>
-                            <th class="text-right" style="width:110px;">Price</th>
-                            <th class="text-right" style="width:110px;">Total</th>
-                            <th style="width:40px;"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($cart as $item)
-                        <tr>
-                            <td>
-                                @if($item['image_url'])
-                                    <img src="{{ $item['image_url'] }}" alt="{{ $item['name'] }}"
-                                         class="img-thumbnail" style="width:48px;height:48px;object-fit:cover;">
-                                @else
-                                    <div class="bg-light d-flex align-items-center justify-content-center"
-                                         style="width:48px;height:48px;border-radius:4px;">
-                                        <i class="fas fa-image text-muted"></i>
-                                    </div>
-                                @endif
-                            </td>
-                            <td style="vertical-align:middle;">
-                                <strong>{{ $item['name'] }}</strong>
-                                <br><small class="text-muted">${{ number_format($item['price'], 2) }} each</small>
-                            </td>
-                            <td style="vertical-align:middle;">
-                                <form method="POST"
-                                      action="{{ route('storefront.cart.update', $item['product_id']) }}"
-                                      class="d-flex align-items-center justify-content-center">
-                                    @csrf @method('PATCH')
-                                    <input type="number" name="quantity" value="{{ $item['quantity'] }}"
-                                           min="0" max="{{ $item['stock'] }}"
-                                           class="form-control form-control-sm text-center mr-1"
-                                           data-cart-update="{{ route('storefront.cart.update', $item['product_id']) }}"
-                                           data-row-id="{{ $item['product_id'] }}"
-                                           style="max-width:70px;"
-                                           onchange="updateCartQuantity(this)">
-                                </form>
-                            </td>
-                            <td style="vertical-align:middle;" class="text-right">
-                                ${{ number_format($item['price'], 2) }}
-                            </td>
-                            <td style="vertical-align:middle;" class="text-right font-weight-bold" id="row-total-{{ $item['product_id'] }}">
-                                ${{ number_format($item['price'] * $item['quantity'], 2) }}
-                            </td>
-                            <td style="vertical-align:middle;">
-                                <form method="POST"
-                                      action="{{ route('storefront.cart.remove', $item['product_id']) }}">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger p-0 px-2"
-                                            title="Remove">
-                                        <i class="fas fa-times"></i>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                    <tfoot>
-                        <tr class="table-light">
-                            <td colspan="4" class="text-right font-weight-bold">Order Total:</td>
-                            <td class="text-right font-weight-bold text-success h5 mb-0" id="cart-order-total">
-                                ${{ number_format(collect($cart)->sum(fn($i) => $i['price'] * $i['quantity']), 2) }}
-                            </td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-        </div>
+        <div class="shop-columns">
+            <section class="shop-panel" aria-label="Cart items">
+                <ul class="cart-lines">
+                    @foreach($cart as $item)
+                    <li class="cart-line">
+                        <a class="cart-line-image" href="{{ route('storefront.products.show', $item['product_id']) }}" tabindex="-1" aria-hidden="true">
+                            @if($item['image_url'])
+                                <img src="{{ $item['image_url'] }}" alt="">
+                            @else
+                                <i class="far fa-image"></i>
+                            @endif
+                        </a>
+                        <div class="cart-line-name">
+                            <a href="{{ route('storefront.products.show', $item['product_id']) }}">{{ $item['name'] }}</a>
+                            <small>{{ $currency }}{{ number_format($item['price'], 2) }} each</small>
+                        </div>
+                        <form method="POST" action="{{ route('storefront.cart.update', $item['product_id']) }}" class="cart-line-quantity">
+                            @csrf @method('PATCH')
+                            <label class="sr-only" for="quantity-{{ $item['product_id'] }}">Quantity of {{ $item['name'] }}</label>
+                            <input type="number" id="quantity-{{ $item['product_id'] }}" name="quantity" value="{{ $item['quantity'] }}"
+                                   min="0" max="{{ $item['stock'] }}" class="shop-input"
+                                   data-cart-update="{{ route('storefront.cart.update', $item['product_id']) }}"
+                                   data-row-id="{{ $item['product_id'] }}"
+                                   onchange="updateCartQuantity(this)">
+                        </form>
+                        <strong class="cart-line-total" id="row-total-{{ $item['product_id'] }}">{{ $currency }}{{ number_format($item['price'] * $item['quantity'], 2) }}</strong>
+                        <form method="POST" action="{{ route('storefront.cart.remove', $item['product_id']) }}" class="cart-line-remove">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="shop-icon-button" aria-label="Remove {{ $item['name'] }}" title="Remove">
+                                <i class="fas fa-times" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </li>
+                    @endforeach
+                </ul>
+                <div class="shop-panel-footer">
+                    <a class="shop-text-link" href="{{ route('storefront.products.index') }}">Continue shopping</a>
+                    <form method="POST" action="{{ route('storefront.cart.clear') }}">
+                        @csrf
+                        <button type="submit" class="shop-text-link is-danger">Clear cart</button>
+                    </form>
+                </div>
+            </section>
 
-        <div class="d-flex justify-content-between mt-3">
-            <div>
-                <a href="{{ route('storefront.products.index') }}" class="btn btn-outline-secondary mr-2">
-                    <i class="fas fa-arrow-left mr-1"></i> Continue Shopping
-                </a>
-                <form method="POST" action="{{ route('storefront.cart.clear') }}" class="d-inline">
-                    @csrf
-                    <button type="submit" class="btn btn-outline-danger btn-sm">
-                        <i class="fas fa-trash mr-1"></i> Clear cart
-                    </button>
-                </form>
-            </div>
-            <a href="{{ route('storefront.checkout.index') }}" class="btn btn-dark btn-lg">
-                <i class="fas fa-lock mr-1"></i> Proceed to Checkout
-            </a>
+            <aside class="shop-panel shop-summary" aria-labelledby="summary-heading">
+                <h2 id="summary-heading">Order summary</h2>
+                <div class="shop-summary-total">
+                    <span>Total</span>
+                    <strong id="cart-order-total">{{ $currency }}{{ number_format($cartTotal, 2) }}</strong>
+                </div>
+                <a href="{{ route('storefront.checkout.index') }}" class="shop-button shop-button-block">Go to checkout</a>
+                <p class="shop-note"><i class="fas fa-truck" aria-hidden="true"></i> Pay in cash when your order arrives.</p>
+            </aside>
         </div>
     @endif
 </div>
@@ -115,6 +81,8 @@
 
 @push('scripts')
 <script>
+const CART_CURRENCY = @json(\Modules\Auth\Models\Setting::getValue('currency_symbol', '$'));
+
 async function updateCartQuantity(input) {
     const url = input.dataset.cartUpdate;
     const rowId = input.dataset.rowId;
@@ -132,7 +100,7 @@ async function updateCartQuantity(input) {
             },
             body: JSON.stringify({ quantity })
         });
-        
+
         if (response.ok) {
             const data = await response.json();
             if (data.success) {
@@ -141,13 +109,13 @@ async function updateCartQuantity(input) {
                     return;
                 }
                 const rowTotalEl = document.getElementById('row-total-' + rowId);
-                if (rowTotalEl) rowTotalEl.innerText = '$' + data.item_total;
-                
+                if (rowTotalEl) { rowTotalEl.innerText = CART_CURRENCY + data.item_total; }
+
                 const orderTotalEl = document.getElementById('cart-order-total');
-                if (orderTotalEl) orderTotalEl.innerText = '$' + data.cart_total;
-                
-                const cartBadgeEl = document.querySelector('.cart-badge');
-                if (cartBadgeEl) cartBadgeEl.innerText = data.cart_count;
+                if (orderTotalEl) { orderTotalEl.innerText = CART_CURRENCY + data.cart_total; }
+
+                const cartCountEl = document.querySelector('.shop-cart-count');
+                if (cartCountEl) { cartCountEl.innerText = data.cart_count; }
             }
         }
     } catch (e) {
