@@ -4,6 +4,7 @@ namespace Modules\Inventory\Repositories\Contracts;
 
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\Product;
 use Modules\Inventory\Models\StockMovement;
 
@@ -38,9 +39,19 @@ interface StockRepositoryInterface
     /**
      * Write a single stock movement entry and return it.
      *
-     * @param  array{product_id: int, quantity_change: int, reason: string, reference_type?: string, reference_id?: int, notes?: string, created_by: int}  $data
+     * @param  array{product_id: int, quantity_change: int, reason: string, reference_type?: string, reference_id?: int, notes?: string, created_by: int|null}  $data
      */
     public function recordMovement(array $data): StockMovement;
+
+    /**
+     * Lock the given products and fail if any has less stock than requested.
+     * Call inside a DB transaction so the lock lasts until the stock is deducted.
+     *
+     * @param  array<int, int>  $quantities  product_id → quantity
+     *
+     * @throws ValidationException
+     */
+    public function ensureAvailable(array $quantities): void;
 
     /**
      * Paginated movement history, optionally scoped to one product.

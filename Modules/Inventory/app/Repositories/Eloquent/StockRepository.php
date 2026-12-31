@@ -5,6 +5,7 @@ namespace Modules\Inventory\Repositories\Eloquent;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\Auth\Models\Setting;
 use Modules\Catalog\Models\Product;
 use Modules\Inventory\Models\StockMovement;
@@ -79,6 +80,28 @@ class StockRepository implements StockRepositoryInterface
     public function recordMovement(array $data): StockMovement
     {
         return StockMovement::create($data);
+    }
+
+    public function ensureAvailable(array $quantities): void
+    {
+        // Ordered by ID so concurrent orders always lock products in the same sequence
+        $products = Product::whereKey(array_keys($quantities))->orderBy('id')->lockForUpdate()->get();
+        $errors = [];
+
+        foreach ($products as $product) {
+            // Locking read — a plain read could miss movements committed while waiting for the lock
+            $available = (int) StockMovement::where('product_id', $product->id)->lockForUpdate()->sum('quantity_change');
+
+            if ($available < $quantities[$product->id]) {
+                $errors[] = $available > 0
+                    ? "Only {$available} of \"{$product->name}\" left in stock."
+                    : "\"{$product->name}\" is out of stock.";
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages(['stock' => $errors]);
+        }
     }
 
     public function historyPaginated(array $filters = [], int $perPage = 30): LengthAwarePaginator

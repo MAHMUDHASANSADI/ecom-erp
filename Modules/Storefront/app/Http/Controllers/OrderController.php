@@ -9,11 +9,13 @@ use Illuminate\View\View;
 use Modules\Auth\Models\Lookup;
 use Modules\Storefront\Models\Order;
 use Modules\Storefront\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Storefront\Services\OrderFulfillmentService;
 
 class OrderController extends Controller
 {
     public function __construct(
-        private readonly OrderRepositoryInterface $orders
+        private readonly OrderRepositoryInterface $orders,
+        private readonly OrderFulfillmentService $fulfillment
     ) {}
 
     /**
@@ -45,7 +47,7 @@ class OrderController extends Controller
     }
 
     /**
-     * Update order status — requires manage_orders permission.
+     * Update order status, with its stock and sale — requires manage_orders permission.
      */
     public function update(Request $request, Order $order): RedirectResponse
     {
@@ -53,7 +55,7 @@ class OrderController extends Controller
             'status' => ['required', 'string', 'exists:lookups,code,type,order_status'],
         ]);
 
-        $this->orders->updateStatus($order, $request->status);
+        $this->fulfillment->changeStatus($order, $request->status);
 
         $statusLabel = ucfirst(str_replace('_', ' ', $request->status));
 

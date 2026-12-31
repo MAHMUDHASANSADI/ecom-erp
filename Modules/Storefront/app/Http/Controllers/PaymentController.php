@@ -6,17 +6,17 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Modules\Auth\Models\ActivityLog;
 use Modules\Storefront\Events\OrderPlaced;
 use Modules\Storefront\Models\Order;
-use Modules\Storefront\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Storefront\Services\OrderFulfillmentService;
 use Raziul\Sslcommerz\Facades\Sslcommerz;
 
 class PaymentController extends Controller
 {
     public function __construct(
-        private readonly OrderRepositoryInterface $orders
+        private readonly OrderFulfillmentService $fulfillment
     ) {}
 
     // -------------------------------------------------------------------------
@@ -25,10 +25,16 @@ class PaymentController extends Controller
 
     public function initiate(Order $order): RedirectResponse
     {
-        // Validate SSLCommerz credentials before making the API call
-        if (empty(config('sslcommerz.store.id')) || config('sslcommerz.store.id') === 'your_store_id_here') {
+        if (! $this->fulfillment->isAwaitingPayment($order)) {
+            return redirect()->route('storefront.checkout.confirmation', $order);
+        }
+
+        // Check the gateway package and credentials before making the API call
+        if (! class_exists(Sslcommerz::class) || empty(config('sslcommerz.store.id')) || config('sslcommerz.store.id') === 'your_store_id_here') {
+            $this->abandonPayment($order);
+
             return redirect()->route('storefront.checkout.index')
-                ->with('error', 'Payment gateway not configured. Please register at developer.sslcommerz.com and add credentials to .env, or choose Cash on Delivery.');
+                ->with('error', 'Online payment is not available right now. Please choose Cash on Delivery.');
         }
 
         $order->load('items.product');
@@ -61,7 +67,7 @@ class PaymentController extends Controller
                 'response' => $response->toArray(),
             ]);
 
-            $this->orders->updateStatus($order, 'payment_failed');
+            $this->abandonPayment($order);
 
             $errorMsg = $response->failedReason() ?? 'Payment gateway unavailable';
 
@@ -88,6 +94,11 @@ class PaymentController extends Controller
                 ->with('error', 'Order not found.');
         }
 
+        // Already confirmed (e.g. by the IPN), or no payment was ever started
+        if ($order->payment_status === 'VALID' || $order->transaction_id === null) {
+            return redirect()->route('storefront.checkout.confirmation', $order);
+        }
+
         // Validate transaction server-side — prevents fraudulent callbacks
         $isValid = Sslcommerz::validatePayment(
             payload: $request->all(),
@@ -96,37 +107,17 @@ class PaymentController extends Controller
         );
 
         if ($isValid) {
-            $order->update([
-                'payment_status' => 'VALID',
-                'status' => 'processing',
-                'transaction_id' => $request->tran_id ?? $order->transaction_id,
-                'meta' => array_merge((array) $order->meta, [
-                    'val_id' => $request->val_id ?? null,
-                    'bank_tran_id' => $request->bank_tran_id ?? null,
-                    'card_type' => $request->card_type ?? null,
-                    'store_amount' => $request->store_amount ?? null,
-                ]),
-            ]);
-
-            ActivityLog::record(
-                subject: $order,
-                description: 'payment_received',
-                causerId: null,
-                properties: [
-                    'tran_id' => $request->tran_id,
-                    'amount' => $request->amount,
-                    'card_type' => $request->card_type ?? 'unknown',
-                ]
-            );
-
-            // Fire order confirmation email — cart was already cleared in CheckoutController
-            OrderPlaced::dispatch($order->fresh('items.product'));
+            $this->confirmPayment($order, $request);
 
             return redirect()->route('storefront.checkout.confirmation', $order);
         }
 
         // Validation failed — could be a tampered callback
-        $order->update(['payment_status' => 'INVALID', 'status' => 'payment_failed']);
+        if (! $this->fulfillment->isAwaitingPayment($order)) {
+            return redirect()->route('storefront.checkout.confirmation', $order);
+        }
+
+        $this->fulfillment->changeStatus($order, 'payment_failed', ['payment_status' => 'INVALID']);
 
         return redirect()->route('storefront.payment.failed', $order);
     }
@@ -139,14 +130,16 @@ class PaymentController extends Controller
     {
         $order = $this->resolveOrder($request->value_a);
 
-        if ($order) {
-            $order->update([
-                'payment_status' => 'FAILED',
-                'status' => 'payment_failed',
-            ]);
+        if ($order && $this->isCurrentPayment($order, $request)) {
+            $this->fulfillment->changeStatus($order, 'payment_failed', ['payment_status' => 'FAILED']);
         }
 
-        return redirect()->route('storefront.payment.failed', $order ?? 0);
+        if (! $order) {
+            return redirect()->route('storefront.products.index')
+                ->with('error', 'Order not found.');
+        }
+
+        return redirect()->route('storefront.payment.failed', $order);
     }
 
     // -------------------------------------------------------------------------
@@ -157,15 +150,16 @@ class PaymentController extends Controller
     {
         $order = $this->resolveOrder($request->value_a);
 
-        if ($order) {
-            $order->update([
-                'payment_status' => 'CANCELLED',
-                'status' => 'payment_failed',
-            ]);
+        if ($order && $this->isCurrentPayment($order, $request)) {
+            $this->fulfillment->changeStatus($order, 'payment_failed', ['payment_status' => 'CANCELLED']);
+            CartController::restoreFromOrder($order);
+
+            return redirect()->route('storefront.cart.index')
+                ->with('info', 'Payment cancelled. Your cart has been restored — you can try again.');
         }
 
         return redirect()->route('storefront.cart.index')
-            ->with('info', 'Payment cancelled. Your cart has been restored — you can try again.');
+            ->with('info', 'Payment cancelled.');
     }
 
     // -------------------------------------------------------------------------
@@ -187,13 +181,8 @@ class PaymentController extends Controller
                 amount: $order->total
             );
 
-            // Only update if still pending — avoids overwriting a manual fix
-            if ($isValid && $order->status === 'payment_pending') {
-                $order->update([
-                    'payment_status' => 'VALID',
-                    'status' => 'processing',
-                    'transaction_id' => $request->tran_id ?? $order->transaction_id,
-                ]);
+            if ($isValid) {
+                $this->confirmPayment($order, $request);
             }
         }
 
@@ -216,11 +205,19 @@ class PaymentController extends Controller
     public function retry(Order $order): RedirectResponse
     {
         // Only allow retry on payment_failed orders that used sslcommerz
-        if ($order->payment_method !== 'sslcommerz') {
+        if ($order->payment_method !== 'sslcommerz' || ! $this->fulfillment->isAwaitingPayment($order)) {
             return redirect()->route('storefront.products.index');
         }
 
-        $order->update(['status' => 'payment_pending', 'payment_status' => null]);
+        try {
+            $this->fulfillment->ensureInStock($order);
+        } catch (ValidationException $exception) {
+            return redirect()->route('storefront.payment.failed', $order)
+                ->with('error', $exception->getMessage());
+        }
+
+        $this->fulfillment->changeStatus($order, 'payment_pending', ['payment_status' => null]);
+        $order->refresh();
 
         return $this->initiate($order);
     }
@@ -231,11 +228,21 @@ class PaymentController extends Controller
 
     public function switchToCod(Order $order): RedirectResponse
     {
-        $order->update([
-            'payment_method' => 'cod',
-            'payment_status' => null,
-            'status' => 'pending',
-        ]);
+        if (! $this->fulfillment->isAwaitingPayment($order)) {
+            return redirect()->route('storefront.checkout.confirmation', $order);
+        }
+
+        try {
+            $this->fulfillment->changeStatus($order, 'pending', [
+                'payment_method' => 'cod',
+                'payment_status' => null,
+            ]);
+        } catch (ValidationException $exception) {
+            return redirect()->route('storefront.payment.failed', $order)
+                ->with('error', $exception->getMessage());
+        }
+
+        CartController::clearCart();
 
         // Fire order placed email now that it's confirmed as COD
         OrderPlaced::dispatch($order->fresh('items.product'));
@@ -247,6 +254,42 @@ class PaymentController extends Controller
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
+
+    /**
+     * Save a verified payment, and send the confirmation only the first time.
+     */
+    private function confirmPayment(Order $order, Request $request): void
+    {
+        $isNewlyConfirmed = $this->fulfillment->markPaid($order, [
+            'transaction_id' => $request->tran_id ?? $order->transaction_id,
+            'meta' => array_merge((array) $order->meta, $request->only([
+                'val_id', 'bank_tran_id', 'card_type', 'store_amount',
+            ])),
+        ]);
+
+        if ($isNewlyConfirmed) {
+            OrderPlaced::dispatch($order->fresh('items.product'));
+        }
+    }
+
+    /**
+     * The payment never started — mark it failed and give the customer their cart back.
+     */
+    private function abandonPayment(Order $order): void
+    {
+        $this->fulfillment->changeStatus($order, 'payment_failed');
+        CartController::restoreFromOrder($order);
+    }
+
+    /**
+     * Fail and cancel callbacks are public, so only accept them for the payment in progress.
+     */
+    private function isCurrentPayment(Order $order, Request $request): bool
+    {
+        return $order->status === 'payment_pending'
+            && $order->transaction_id !== null
+            && $order->transaction_id === $request->tran_id;
+    }
 
     private function resolveOrder(mixed $valueA): ?Order
     {

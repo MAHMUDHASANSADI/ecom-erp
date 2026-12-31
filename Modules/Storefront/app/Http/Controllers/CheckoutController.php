@@ -8,12 +8,12 @@ use Illuminate\View\View;
 use Modules\Storefront\Events\OrderPlaced;
 use Modules\Storefront\Http\Requests\GuestCheckoutRequest;
 use Modules\Storefront\Models\Order;
-use Modules\Storefront\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Storefront\Services\OrderFulfillmentService;
 
 class CheckoutController extends Controller
 {
     public function __construct(
-        private readonly OrderRepositoryInterface $orders
+        private readonly OrderFulfillmentService $fulfillment
     ) {}
 
     public function index(): View|RedirectResponse
@@ -50,7 +50,7 @@ class CheckoutController extends Controller
         // Determine initial status — SSLCommerz orders wait for gateway confirmation
         $initialStatus = $paymentMethod === 'sslcommerz' ? 'payment_pending' : 'pending';
 
-        $order = $this->orders->createWithItems(
+        $order = $this->fulfillment->place(
             orderData: [
                 'customer_name' => $request->customer_name,
                 'email' => $request->email,

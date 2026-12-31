@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Catalog\Models\Product;
+use Modules\Storefront\Models\Order;
 
 /**
  * Session-based cart. Cart structure stored in session:
@@ -92,14 +93,14 @@ class CartController extends Controller
 
         if ($request->wantsJson()) {
             $itemTotal = isset($cart[$key]) ? $cart[$key]['price'] * $cart[$key]['quantity'] : 0;
-            $cartTotal = collect($cart)->sum(fn($i) => $i['price'] * $i['quantity']);
+            $cartTotal = collect($cart)->sum(fn ($i) => $i['price'] * $i['quantity']);
             $cartCount = collect($cart)->sum('quantity');
 
             return response()->json([
                 'success' => true,
                 'item_total' => number_format($itemTotal, 2),
                 'cart_total' => number_format($cartTotal, 2),
-                'cart_count' => $cartCount
+                'cart_count' => $cartCount,
             ]);
         }
 
@@ -129,6 +130,34 @@ class CartController extends Controller
     public static function getCart(): array
     {
         return session(self::SESSION_KEY, []);
+    }
+
+    /**
+     * Put an unpaid order's items back in the cart so the customer can check out again.
+     */
+    public static function restoreFromOrder(Order $order): void
+    {
+        $cart = [];
+
+        foreach ($order->load('items.product')->items as $item) {
+            $product = $item->product;
+            $quantity = min($item->quantity, $product->current_stock);
+
+            if (! $product->is_active || $quantity <= 0) {
+                continue;
+            }
+
+            $cart[(string) $product->id] = [
+                'product_id' => $product->id,
+                'name' => $product->name,
+                'price' => (float) $product->price,
+                'image_url' => $product->image_url,
+                'quantity' => $quantity,
+                'stock' => $product->current_stock,
+            ];
+        }
+
+        session([self::SESSION_KEY => $cart]);
     }
 
     public static function clearCart(): void

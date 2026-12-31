@@ -5,6 +5,7 @@ namespace Modules\POS\Repositories\Eloquent;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Modules\Auth\Models\Setting;
+use Modules\Catalog\Models\Product;
 use Modules\POS\Models\Sale;
 use Modules\POS\Models\SaleItem;
 use Modules\POS\Repositories\Contracts\SaleRepositoryInterface;
@@ -16,12 +17,15 @@ class SaleRepository implements SaleRepositoryInterface
         return DB::transaction(function () use ($saleData, $items): Sale {
             $sale = Sale::create($saleData);
 
+            $unitCosts = Product::whereKey(array_column($items, 'product_id'))->pluck('cost_price', 'id');
+
             foreach ($items as $item) {
                 SaleItem::create([
                     'sale_id' => $sale->id,
                     'product_id' => $item['product_id'],
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
+                    'unit_cost' => $unitCosts[$item['product_id']],
                 ]);
             }
 

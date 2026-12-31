@@ -68,11 +68,15 @@
                 <div class="erp-chart"><canvas id="revenueChart" role="img" aria-label="Bar chart of revenue for the last 6 months"></canvas></div>
             </div>
             @if(isset($thisMonthRevenue) && isset($thisMonthExpenses))
-            @php $net = $thisMonthRevenue - $thisMonthExpenses; @endphp
+            @php $net = $thisMonthRevenue - $thisMonthCogs - $thisMonthExpenses; @endphp
             <div class="card-footer erp-figures">
                 <div>
                     <span>Revenue this month</span>
                     <strong>{{ $currencySymbol }}{{ number_format($thisMonthRevenue, 2) }}</strong>
+                </div>
+                <div>
+                    <span>Cost of goods</span>
+                    <strong>{{ $currencySymbol }}{{ number_format($thisMonthCogs, 2) }}</strong>
                 </div>
                 <div>
                     <span>Expenses this month</span>

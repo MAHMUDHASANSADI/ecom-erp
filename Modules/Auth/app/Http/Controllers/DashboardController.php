@@ -10,6 +10,7 @@ use Modules\Catalog\Models\Product;
 use Modules\Finance\Models\Expense;
 use Modules\Inventory\Repositories\Contracts\StockRepositoryInterface;
 use Modules\POS\Models\Sale;
+use Modules\POS\Models\SaleItem;
 use Modules\Storefront\Models\Order;
 
 class DashboardController extends Controller
@@ -119,6 +120,12 @@ class DashboardController extends Controller
                 ->whereYear('created_at', now()->year)
                 ->whereMonth('created_at', now()->month)
                 ->sum('total');
+
+            $thisMonthCogs = (float) SaleItem::join('sales', 'sale_items.sale_id', '=', 'sales.id')
+                ->where('sales.status', 'completed')
+                ->whereYear('sales.created_at', now()->year)
+                ->whereMonth('sales.created_at', now()->month)
+                ->sum(DB::raw('sale_items.quantity * sale_items.unit_cost'));
         }
 
         // -----------------------------------------------------------------------
@@ -141,6 +148,7 @@ class DashboardController extends Controller
             'totalProducts',
             'thisMonthRevenue',
             'thisMonthExpenses',
+            'thisMonthCogs',
         ));
     }
 }

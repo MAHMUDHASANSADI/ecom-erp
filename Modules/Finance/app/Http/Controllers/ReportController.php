@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Modules\Auth\Models\Setting;
@@ -94,19 +95,18 @@ class ReportController extends Controller
         $year = (int) $request->query('year', now()->year);
 
         $from = sprintf('%04d-%02d-01', $year, $month);
-        $to = now()->setYear($year)->setMonth($month)->endOfMonth()->toDateString();
+        $to = Carbon::create($year, $month)->endOfMonth()->toDateString();
 
         // Revenue from completed sales in period
         $revenue = (float) Sale::completed()
             ->whereBetween('created_at', ["{$from} 00:00:00", "{$to} 23:59:59"])
             ->sum('total');
 
-        // Cost of goods sold — sum of (cost_price × quantity) for sold items
+        // Cost of goods sold — sum of (unit_cost × quantity) for sold items
         $cogs = (float) SaleItem::join('sales', 'sale_items.sale_id', '=', 'sales.id')
-            ->join('products', 'sale_items.product_id', '=', 'products.id')
             ->where('sales.status', 'completed')
             ->whereBetween('sales.created_at', ["{$from} 00:00:00", "{$to} 23:59:59"])
-            ->sum(DB::raw('sale_items.quantity * products.cost_price'));
+            ->sum(DB::raw('sale_items.quantity * sale_items.unit_cost'));
 
         // Expenses in period
         $expenseTotals = $this->expenses->totalsForPeriod($from, $to);
@@ -123,6 +123,16 @@ class ReportController extends Controller
         // 12-month view for year context
         $yearlyMonthlyRevenue = [];
         $yearlyMonthlyCogs = [];
+        $monthlyCogsRows = SaleItem::join('sales', 'sale_items.sale_id', '=', 'sales.id')
+            ->where('sales.status', 'completed')
+            ->whereYear('sales.created_at', $year)
+            ->select(
+                DB::raw('MONTH(sales.created_at) as month'),
+                DB::raw('SUM(sale_items.quantity * sale_items.unit_cost) as cogs')
+            )
+            ->groupBy('month')
+            ->pluck('cogs', 'month')
+            ->toArray();
         $yearlyMonthlyExpenses = $this->expenses->monthlyTotals($year);
 
         $monthlyRows = Sale::completed()
@@ -137,6 +147,7 @@ class ReportController extends Controller
 
         for ($m = 1; $m <= 12; $m++) {
             $yearlyMonthlyRevenue[$m] = round((float) ($monthlyRows[$m] ?? 0), 2);
+            $yearlyMonthlyCogs[$m] = round((float) ($monthlyCogsRows[$m] ?? 0), 2);
         }
 
         $currencySymbol = Setting::getValue('currency_symbol', '$');
@@ -144,7 +155,7 @@ class ReportController extends Controller
         return view('finance::reports.profit', compact(
             'revenue', 'cogs', 'grossProfit', 'netProfit',
             'grossMarginPct', 'totalExpenses', 'expenseByCategory',
-            'yearlyMonthlyRevenue', 'yearlyMonthlyExpenses',
+            'yearlyMonthlyRevenue', 'yearlyMonthlyCogs', 'yearlyMonthlyExpenses',
             'month', 'year', 'currencySymbol'
         ));
     }
@@ -192,7 +203,7 @@ class ReportController extends Controller
         $year = (int) $request->query('year', now()->year);
 
         $from = sprintf('%04d-%02d-01', $year, $month);
-        $to = now()->setYear($year)->setMonth($month)->endOfMonth()->toDateString();
+        $to = Carbon::create($year, $month)->endOfMonth()->toDateString();
 
         $expenses = $this->expenses
             ->paginate(['date_from' => $from, 'date_to' => $to], 9999)
@@ -252,17 +263,16 @@ class ReportController extends Controller
 
         // Reuse profit data — call profit() but capture view data instead
         $from = sprintf('%04d-%02d-01', $year, $month);
-        $to = now()->setYear($year)->setMonth($month)->endOfMonth()->toDateString();
+        $to = Carbon::create($year, $month)->endOfMonth()->toDateString();
 
         $revenue = (float) Sale::completed()
             ->whereBetween('created_at', ["{$from} 00:00:00", "{$to} 23:59:59"])
             ->sum('total');
 
         $cogs = (float) SaleItem::join('sales', 'sale_items.sale_id', '=', 'sales.id')
-            ->join('products', 'sale_items.product_id', '=', 'products.id')
             ->where('sales.status', 'completed')
             ->whereBetween('sales.created_at', ["{$from} 00:00:00", "{$to} 23:59:59"])
-            ->sum(DB::raw('sale_items.quantity * products.cost_price'));
+            ->sum(DB::raw('sale_items.quantity * sale_items.unit_cost'));
 
         $expenseTotals = $this->expenses->totalsForPeriod($from, $to);
         $totalExpenses = $expenseTotals['total'];

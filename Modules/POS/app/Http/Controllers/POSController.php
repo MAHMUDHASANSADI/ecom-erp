@@ -6,20 +6,24 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Modules\Auth\Models\Lookup;
 use Modules\Auth\Models\Setting;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Repositories\Contracts\ProductRepositoryInterface;
+use Modules\Inventory\Repositories\Contracts\StockRepositoryInterface;
 use Modules\POS\Events\SaleCompleted;
 use Modules\POS\Http\Requests\CompleteSaleRequest;
+use Modules\POS\Models\Sale;
 use Modules\POS\Repositories\Contracts\SaleRepositoryInterface;
 
 class PosController extends Controller
 {
     public function __construct(
         private readonly SaleRepositoryInterface $sales,
-        private readonly ProductRepositoryInterface $products
+        private readonly ProductRepositoryInterface $products,
+        private readonly StockRepositoryInterface $stock
     ) {}
 
     // -------------------------------------------------------------------------
@@ -82,19 +86,27 @@ class PosController extends Controller
 
         $total = $items->sum(fn ($item) => $item['unit_price'] * $item['quantity']);
 
-        $sale = $this->sales->createWithItems(
-            saleData: [
-                'sale_number' => $this->sales->nextSaleNumber(),
-                'channel' => 'pos',
-                'total' => round($total, 2),
-                'payment_method' => $request->payment_method,
-                'status' => 'completed',
-                'created_by' => auth()->id(),
-            ],
-            items: $request->items
-        );
+        $sale = DB::transaction(function () use ($request, $items, $total): Sale {
+            $this->stock->ensureAvailable(
+                $items->groupBy('product_id')->map(fn ($lines): int => (int) $lines->sum('quantity'))->all()
+            );
 
-        SaleCompleted::dispatch($sale);
+            $sale = $this->sales->createWithItems(
+                saleData: [
+                    'sale_number' => $this->sales->nextSaleNumber(),
+                    'channel' => 'pos',
+                    'total' => round($total, 2),
+                    'payment_method' => $request->payment_method,
+                    'status' => 'completed',
+                    'created_by' => auth()->id(),
+                ],
+                items: $request->items
+            );
+
+            SaleCompleted::dispatch($sale);
+
+            return $sale;
+        }, attempts: 3);
 
         return redirect()->route('admin.pos.sales.receipt', $sale)
             ->with('success', "Sale {$sale->sale_number} completed successfully.");

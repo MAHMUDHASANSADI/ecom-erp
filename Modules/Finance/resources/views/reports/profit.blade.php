@@ -100,7 +100,7 @@
                         <tr class="table-warning">
                             <td>
                                 Cost of Goods Sold
-                                <small class="text-muted d-block">cost_price × qty for all sold items</small>
+                                <small class="text-muted d-block">cost at time of sale × qty for all sold items</small>
                             </td>
                             <td class="text-right font-weight-bold text-warning">
                                 − {{ $currencySymbol }}{{ number_format($cogs, 2) }}
@@ -168,6 +168,7 @@
                         <tr>
                             <th>Month</th>
                             <th class="text-right">Revenue</th>
+                            <th class="text-right">Cost of Goods</th>
                             <th class="text-right">Expenses</th>
                             <th class="text-right">Net</th>
                         </tr>
@@ -178,13 +179,15 @@
                         @php
                             $rev = $yearlyMonthlyRevenue[$m] ?? 0;
                             $exp = $yearlyMonthlyExpenses[$m] ?? 0;
-                            $net = $rev - $exp;
+                            $cost = $yearlyMonthlyCogs[$m] ?? 0;
+                            $net = $rev - $cost - $exp;
                             $yearNetTotal += $net;
                             $yearRevTotal += $rev;
                         @endphp
                         <tr class="{{ $m == $month ? 'table-primary font-weight-bold' : '' }}">
                             <td>{{ DateTime::createFromFormat('!m', $m)->format('M') }}</td>
                             <td class="text-right">{{ $currencySymbol }}{{ number_format($rev, 2) }}</td>
+                            <td class="text-right text-danger">{{ $currencySymbol }}{{ number_format($cost, 2) }}</td>
                             <td class="text-right text-danger">{{ $currencySymbol }}{{ number_format($exp, 2) }}</td>
                             <td class="text-right {{ $net >= 0 ? 'text-success' : 'text-danger' }}">
                                 {{ $net < 0 ? '−' : '' }}{{ $currencySymbol }}{{ number_format(abs($net), 2) }}
@@ -196,6 +199,9 @@
                         <tr class="table-light font-weight-bold">
                             <td>YTD</td>
                             <td class="text-right text-success">{{ $currencySymbol }}{{ number_format($yearRevTotal, 2) }}</td>
+                            <td class="text-right text-danger">
+                                {{ $currencySymbol }}{{ number_format(array_sum($yearlyMonthlyCogs), 2) }}
+                            </td>
                             <td class="text-right text-danger">
                                 {{ $currencySymbol }}{{ number_format(array_sum($yearlyMonthlyExpenses), 2) }}
                             </td>

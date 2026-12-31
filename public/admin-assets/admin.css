@@ -174,7 +174,7 @@
 .erp-stat strong { display: block; margin-top: 6px; font-size: 1.65rem; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .erp-chart { position: relative; height: 270px; }
-.erp-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.erp-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
 .erp-figures span { display: block; color: var(--erp-muted); font-size: .82rem; }
 .erp-figures strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .erp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
