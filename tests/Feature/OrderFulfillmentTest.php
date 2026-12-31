@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Modules\Auth\Database\Seeders\AuthDatabaseSeeder;
 use Modules\Catalog\Models\Category;
@@ -53,6 +54,88 @@ class OrderFulfillmentTest extends TestCase
         $this->assertSame('pending', $order->status);
         $this->assertStock(6);
         $this->assertDatabaseCount('sales', 0);
+    }
+
+    public function test_checkout_requires_a_valid_phone_number(): void
+    {
+        $this->post(route('storefront.cart.add'), ['product_id' => $this->product->id, 'quantity' => 1]);
+
+        foreach (['', 'call me', '12345'] as $phone) {
+            $this->post(route('storefront.checkout.store'), ['phone' => $phone] + $this->customer('cod'))
+                ->assertSessionHasErrors('phone');
+        }
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_admin_can_see_and_search_by_phone_but_the_public_page_hides_it(): void
+    {
+        $order = $this->checkout(1);
+
+        $this->get($order->privateUrl('storefront.checkout.confirmation'))->assertOk()->assertDontSee('1712-345678');
+
+        $this->actingAs($this->owner);
+        $this->get(route('admin.orders.show', $order))->assertOk()->assertSee('tel:+8801712345678', false);
+        $this->get(route('admin.orders.index', ['search' => '1712-345']))->assertOk()->assertSee('+880 1712-345678');
+        $this->get(route('admin.orders.index', ['search' => '9999-999']))->assertOk()->assertDontSee('+880 1712-345678');
+    }
+
+    public function test_customer_order_pages_need_their_private_link(): void
+    {
+        $order = $this->checkout(1);
+        $otherOrder = $this->checkout(2);
+        $privateUrl = $order->privateUrl('storefront.checkout.confirmation');
+
+        $this->get($privateUrl)->assertOk()->assertSee('1 Test Road');
+        $this->get(str_replace("/{$order->id}?", "/{$otherOrder->id}?", $privateUrl))->assertForbidden();
+
+        foreach (['checkout.confirmation', 'payment.initiate', 'payment.failed', 'payment.retry'] as $page) {
+            $this->get(route("storefront.{$page}", $order))->assertForbidden();
+        }
+
+        $this->post(route('storefront.payment.switch-to-cod', $order))->assertForbidden();
+    }
+
+    public function test_checkout_sends_the_customer_to_their_private_link(): void
+    {
+        $this->post(route('storefront.cart.add'), ['product_id' => $this->product->id, 'quantity' => 1]);
+
+        $this->followingRedirects()
+            ->post(route('storefront.checkout.store'), $this->customer('cod'))
+            ->assertOk()
+            ->assertSee('Thank you, Test Customer.');
+    }
+
+    public function test_payment_callbacks_do_not_reveal_private_links_without_the_transaction_id(): void
+    {
+        $order = $this->unpaidOrder(1);
+        $order->update(['payment_status' => 'VALID', 'status' => 'processing']);
+
+        foreach (['success', 'fail'] as $callback) {
+            foreach ([[], ['tran_id' => 'wrong']] as $guess) {
+                $this->post(route("storefront.payment.{$callback}"), ['value_a' => $order->id] + $guess)
+                    ->assertRedirect(route('storefront.products.index'));
+            }
+
+            $this->post(route("storefront.payment.{$callback}"), ['value_a' => $order->id, 'tran_id' => 'TX-1'])
+                ->assertRedirect($order->privateUrl('storefront.checkout.confirmation'));
+        }
+    }
+
+    public function test_chat_only_offers_cash_on_delivery(): void
+    {
+        if (! Route::has('storefront.chat.message')) {
+            $this->markTestSkipped('The AI chat is disabled.');
+        }
+
+        config(['services.ai_chat.api_key' => null]);
+        $order = $this->unpaidOrder(1);
+
+        foreach (['Which payment methods do you accept?', "Track order #{$order->id}"] as $message) {
+            $reply = $this->postJson(route('storefront.chat.message'), ['message' => $message])->assertOk()->json('reply');
+
+            $this->assertStringNotContainsStringIgnoringCase('sslcommerz', $reply);
+        }
     }
 
     public function test_checkout_is_refused_when_stock_ran_out_after_adding_to_cart(): void
@@ -165,8 +248,8 @@ class OrderFulfillmentTest extends TestCase
 
         $this->post(route('storefront.payment.cancel'), ['value_a' => $order->id]);
         $this->post(route('storefront.payment.fail'), ['value_a' => $order->id]);
-        $this->post(route('storefront.payment.switch-to-cod', $order));
-        $this->get(route('storefront.payment.initiate', $order));
+        $this->post($order->privateUrl('storefront.payment.switch-to-cod'));
+        $this->get($order->privateUrl('storefront.payment.initiate'));
 
         $this->assertSame('completed', $order->refresh()->status);
         $this->assertSame('completed', Sale::sole()->status);
@@ -178,7 +261,7 @@ class OrderFulfillmentTest extends TestCase
         config(['sslcommerz.store.id' => null]);
         $order = $this->checkout(2, 'sslcommerz');
 
-        $this->get(route('storefront.payment.initiate', $order))
+        $this->get($order->privateUrl('storefront.payment.initiate'))
             ->assertRedirect(route('storefront.checkout.index'))
             ->assertSessionHas("storefront_cart.{$this->product->id}.quantity", 2);
 
@@ -191,8 +274,8 @@ class OrderFulfillmentTest extends TestCase
         Event::fake([OrderPlaced::class]);
         $order = $this->unpaidOrder(3);
 
-        $this->post(route('storefront.payment.switch-to-cod', $order));
-        $this->post(route('storefront.payment.switch-to-cod', $order));
+        $this->post($order->privateUrl('storefront.payment.switch-to-cod'));
+        $this->post($order->privateUrl('storefront.payment.switch-to-cod'));
 
         $this->assertSame(['pending', 'cod'], [$order->refresh()->status, $order->payment_method]);
         $this->assertStock(7);
@@ -249,6 +332,7 @@ class OrderFulfillmentTest extends TestCase
         return [
             'customer_name' => 'Test Customer',
             'email' => 'customer@example.com',
+            'phone' => '+880 1712-345678',
             'address' => '1 Test Road',
             'payment_method' => $paymentMethod,
         ];

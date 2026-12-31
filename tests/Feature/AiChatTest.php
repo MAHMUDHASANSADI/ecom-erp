@@ -3,10 +3,20 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AiChatTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (! Route::has('storefront.chat.message')) {
+            $this->markTestSkipped('The AI chat is disabled.');
+        }
+    }
+
     public function test_user_can_send_chat_message_and_receive_fallback_response(): void
     {
         $response = $this->postJson(route('storefront.chat.message'), [

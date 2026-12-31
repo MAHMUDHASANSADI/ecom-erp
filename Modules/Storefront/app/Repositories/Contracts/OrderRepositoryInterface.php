@@ -10,7 +10,7 @@ interface OrderRepositoryInterface
     /**
      * Create an order and its items atomically inside a DB transaction.
      *
-     * @param  array{customer_name: string, email: string, address: string, status: string}  $orderData
+     * @param  array{customer_name: string, email: string, phone?: string|null, address: string, status: string}  $orderData
      * @param  array<int, array{product_id: int, quantity: int, unit_price: float}>  $items
      */
     public function createWithItems(array $orderData, array $items): Order;

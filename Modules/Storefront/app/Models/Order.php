@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\URL;
 use Modules\POS\Models\Sale;
 
 class Order extends Model
@@ -14,6 +15,7 @@ class Order extends Model
         'sale_id',
         'customer_name',
         'email',
+        'phone',
         'address',
         'status',
         'payment_method',
@@ -62,6 +64,20 @@ class Order extends Model
     // -------------------------------------------------------------------------
     // Accessors
     // -------------------------------------------------------------------------
+
+    /**
+     * Signed link to one of the customer's own order pages, which are public but must not be guessable.
+     * Signed without the domain so it keeps working behind an HTTPS proxy.
+     */
+    public function privateUrl(string $routeName): string
+    {
+        return url(URL::signedRoute($routeName, ['order' => $this->id], absolute: false));
+    }
+
+    public function getPaymentLabelAttribute(): string
+    {
+        return $this->payment_method === 'cod' ? 'Cash on Delivery' : 'Online payment';
+    }
 
     /**
      * Total order value — sum of (unit_price × quantity) across all items.

@@ -45,7 +45,8 @@ class OrderRepository implements OrderRepositoryInterface
             $term = $filters['search'];
             $query->where(function ($q) use ($term): void {
                 $q->where('customer_name', 'like', "%{$term}%")
-                    ->orWhere('email', 'like', "%{$term}%");
+                    ->orWhere('email', 'like', "%{$term}%")
+                    ->orWhere('phone', 'like', "%{$term}%");
             });
         }
 

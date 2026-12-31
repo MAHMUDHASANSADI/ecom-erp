@@ -28,11 +28,11 @@
 
     <div class="shop-page-actions">
         {{-- Retry with SSLCommerz (disabled)
-        <a href="{{ route('storefront.payment.retry', $order) }}" class="shop-button">Retry payment</a>
+        <a href="{{ $order->privateUrl('storefront.payment.retry') }}" class="shop-button">Retry payment</a>
         --}}
 
         {{-- Switch to COD --}}
-        <form method="POST" action="{{ route('storefront.payment.switch-to-cod', $order) }}">
+        <form method="POST" action="{{ $order->privateUrl('storefront.payment.switch-to-cod') }}">
             @csrf
             <button type="submit" class="shop-button">Switch to cash on delivery</button>
         </form>

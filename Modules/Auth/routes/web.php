@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Modules\Auth\Http\Controllers\AdminAiController;
 use Modules\Auth\Http\Controllers\DashboardController;
 use Modules\Auth\Http\Controllers\LoginController;
 use Modules\Auth\Http\Controllers\LookupController;
@@ -62,7 +61,8 @@ Route::middleware(['auth', 'active.user'])
             Route::resource('navigation', NavigationItemController::class)->except(['show']);
         });
 
-        // AI ERP Copilot
-        Route::post('ai/chat', [AdminAiController::class, 'sendMessage'])->name('ai.chat');
-        Route::post('ai/clear', [AdminAiController::class, 'clearHistory'])->name('ai.clear');
+        // AI ERP Copilot (disabled) — to turn it back on, uncomment these routes and
+        // the widget include in auth::layouts.admin
+        // Route::post('ai/chat', [\Modules\Auth\Http\Controllers\AdminAiController::class, 'sendMessage'])->name('ai.chat');
+        // Route::post('ai/clear', [\Modules\Auth\Http\Controllers\AdminAiController::class, 'clearHistory'])->name('ai.clear');
     });

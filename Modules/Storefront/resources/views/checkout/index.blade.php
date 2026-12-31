@@ -50,6 +50,16 @@
                         </div>
 
                         <div class="form-group">
+                            <label for="phone">Phone number <span class="text-danger">*</span></label>
+                            <input type="tel" id="phone" name="phone" autocomplete="tel" maxlength="30"
+                                   value="{{ old('phone') }}"
+                                   class="form-control @error('phone') is-invalid @enderror"
+                                   placeholder="e.g. 01712 345678" required>
+                            @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <small class="text-muted">We'll call this number about your delivery.</small>
+                        </div>
+
+                        <div class="form-group">
                             <label for="address">Delivery address <span class="text-danger">*</span></label>
                             <textarea id="address" name="address" rows="3" autocomplete="street-address"
                                       class="form-control @error('address') is-invalid @enderror"

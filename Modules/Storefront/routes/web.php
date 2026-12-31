@@ -2,7 +2,6 @@
 
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
-use Modules\Storefront\Http\Controllers\AiChatController;
 use Modules\Storefront\Http\Controllers\CartController;
 use Modules\Storefront\Http\Controllers\CheckoutController;
 use Modules\Storefront\Http\Controllers\OrderController;
@@ -46,6 +45,7 @@ Route::middleware('web')
             ->name('cart.clear');
 
         // Checkout — static 'confirmation' before {order} wildcard
+        // Customer order pages are signed: link to them with Order::privateUrl(), never route()
         Route::get('/checkout', [CheckoutController::class, 'index'])
             ->name('checkout.index');
 
@@ -53,6 +53,7 @@ Route::middleware('web')
             ->name('checkout.store');
 
         Route::get('/checkout/confirmation/{order}', [CheckoutController::class, 'confirmation'])
+            ->middleware('signed:relative')
             ->name('checkout.confirmation');
 
         // -----------------------------------------------------------------------
@@ -63,6 +64,7 @@ Route::middleware('web')
 
         // Initiate payment (called after order creation)
         Route::get('/checkout/payment/initiate/{order}', [PaymentController::class, 'initiate'])
+            ->middleware('signed:relative')
             ->name('payment.initiate');
 
         // Callbacks from SSLCommerz (GET or POST — CSRF excluded below)
@@ -84,27 +86,31 @@ Route::middleware('web')
 
         // Failed page (GET) — static before {order}
         Route::get('/checkout/payment/failed/{order}', [PaymentController::class, 'failed'])
+            ->middleware('signed:relative')
             ->name('payment.failed');
 
         // Retry payment (GET)
         Route::get('/checkout/payment/retry/{order}', [PaymentController::class, 'retry'])
+            ->middleware('signed:relative')
             ->name('payment.retry');
 
         // Switch to COD (POST)
         Route::post('/checkout/payment/switch-to-cod/{order}', [PaymentController::class, 'switchToCod'])
+            ->middleware('signed:relative')
             ->name('payment.switch-to-cod');
 
         // Pages
         Route::view('/about', 'storefront::pages.about')->name('about');
         Route::view('/contact', 'storefront::pages.contact')->name('contact');
 
-        // AI Chatbot Assistant
-        Route::post('/shop/chat/message', [AiChatController::class, 'sendMessage'])
-            ->middleware('throttle:30,1')
-            ->name('chat.message');
-
-        Route::post('/shop/chat/clear', [AiChatController::class, 'clearHistory'])
-            ->name('chat.clear');
+        // AI Chatbot Assistant (disabled) — to turn it back on, uncomment these routes and
+        // the widget include in storefront::layouts.shop
+        // Route::post('/shop/chat/message', [\Modules\Storefront\Http\Controllers\AiChatController::class, 'sendMessage'])
+        //     ->middleware('throttle:30,1')
+        //     ->name('chat.message');
+        //
+        // Route::post('/shop/chat/clear', [\Modules\Storefront\Http\Controllers\AiChatController::class, 'clearHistory'])
+        //     ->name('chat.clear');
     });
 
 /*

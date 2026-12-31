@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\Storefront\Events\OrderPlaced;
@@ -26,7 +27,7 @@ class PaymentController extends Controller
     public function initiate(Order $order): RedirectResponse
     {
         if (! $this->fulfillment->isAwaitingPayment($order)) {
-            return redirect()->route('storefront.checkout.confirmation', $order);
+            return redirect()->to($order->privateUrl('storefront.checkout.confirmation'));
         }
 
         // Check the gateway package and credentials before making the API call
@@ -39,7 +40,7 @@ class PaymentController extends Controller
 
         $order->load('items.product');
 
-        $transactionId = 'ORD-'.$order->id.'-'.time();
+        $transactionId = 'ORD-'.$order->id.'-'.Str::random(12);
 
         $response = Sslcommerz::setOrder(
             amount: $order->total,
@@ -50,7 +51,7 @@ class PaymentController extends Controller
             ->setCustomer(
                 name: $order->customer_name,
                 email: $order->email,
-                phone: '01700000000',
+                phone: $order->phone ?? '01700000000',
                 address: $order->address
             )
             ->setShippingInfo(
@@ -87,16 +88,16 @@ class PaymentController extends Controller
 
     public function success(Request $request): View|RedirectResponse
     {
-        $order = $this->resolveOrder($request->value_a);
+        $order = $this->resolveCallbackOrder($request);
 
         if (! $order) {
             return redirect()->route('storefront.products.index')
                 ->with('error', 'Order not found.');
         }
 
-        // Already confirmed (e.g. by the IPN), or no payment was ever started
-        if ($order->payment_status === 'VALID' || $order->transaction_id === null) {
-            return redirect()->route('storefront.checkout.confirmation', $order);
+        // Already confirmed, e.g. by the IPN
+        if ($order->payment_status === 'VALID') {
+            return redirect()->to($order->privateUrl('storefront.checkout.confirmation'));
         }
 
         // Validate transaction server-side — prevents fraudulent callbacks
@@ -109,17 +110,17 @@ class PaymentController extends Controller
         if ($isValid) {
             $this->confirmPayment($order, $request);
 
-            return redirect()->route('storefront.checkout.confirmation', $order);
+            return redirect()->to($order->privateUrl('storefront.checkout.confirmation'));
         }
 
         // Validation failed — could be a tampered callback
         if (! $this->fulfillment->isAwaitingPayment($order)) {
-            return redirect()->route('storefront.checkout.confirmation', $order);
+            return redirect()->to($order->privateUrl('storefront.checkout.confirmation'));
         }
 
         $this->fulfillment->changeStatus($order, 'payment_failed', ['payment_status' => 'INVALID']);
 
-        return redirect()->route('storefront.payment.failed', $order);
+        return redirect()->to($order->privateUrl('storefront.payment.failed'));
     }
 
     // -------------------------------------------------------------------------
@@ -128,18 +129,20 @@ class PaymentController extends Controller
 
     public function fail(Request $request): RedirectResponse
     {
-        $order = $this->resolveOrder($request->value_a);
-
-        if ($order && $this->isCurrentPayment($order, $request)) {
-            $this->fulfillment->changeStatus($order, 'payment_failed', ['payment_status' => 'FAILED']);
-        }
+        $order = $this->resolveCallbackOrder($request);
 
         if (! $order) {
             return redirect()->route('storefront.products.index')
                 ->with('error', 'Order not found.');
         }
 
-        return redirect()->route('storefront.payment.failed', $order);
+        if (! $this->fulfillment->isAwaitingPayment($order)) {
+            return redirect()->to($order->privateUrl('storefront.checkout.confirmation'));
+        }
+
+        $this->fulfillment->changeStatus($order, 'payment_failed', ['payment_status' => 'FAILED']);
+
+        return redirect()->to($order->privateUrl('storefront.payment.failed'));
     }
 
     // -------------------------------------------------------------------------
@@ -148,9 +151,9 @@ class PaymentController extends Controller
 
     public function cancel(Request $request): RedirectResponse
     {
-        $order = $this->resolveOrder($request->value_a);
+        $order = $this->resolveCallbackOrder($request);
 
-        if ($order && $this->isCurrentPayment($order, $request)) {
+        if ($order?->status === 'payment_pending') {
             $this->fulfillment->changeStatus($order, 'payment_failed', ['payment_status' => 'CANCELLED']);
             CartController::restoreFromOrder($order);
 
@@ -212,7 +215,7 @@ class PaymentController extends Controller
         try {
             $this->fulfillment->ensureInStock($order);
         } catch (ValidationException $exception) {
-            return redirect()->route('storefront.payment.failed', $order)
+            return redirect()->to($order->privateUrl('storefront.payment.failed'))
                 ->with('error', $exception->getMessage());
         }
 
@@ -229,7 +232,7 @@ class PaymentController extends Controller
     public function switchToCod(Order $order): RedirectResponse
     {
         if (! $this->fulfillment->isAwaitingPayment($order)) {
-            return redirect()->route('storefront.checkout.confirmation', $order);
+            return redirect()->to($order->privateUrl('storefront.checkout.confirmation'));
         }
 
         try {
@@ -238,7 +241,7 @@ class PaymentController extends Controller
                 'payment_status' => null,
             ]);
         } catch (ValidationException $exception) {
-            return redirect()->route('storefront.payment.failed', $order)
+            return redirect()->to($order->privateUrl('storefront.payment.failed'))
                 ->with('error', $exception->getMessage());
         }
 
@@ -247,7 +250,7 @@ class PaymentController extends Controller
         // Fire order placed email now that it's confirmed as COD
         OrderPlaced::dispatch($order->fresh('items.product'));
 
-        return redirect()->route('storefront.checkout.confirmation', $order)
+        return redirect()->to($order->privateUrl('storefront.checkout.confirmation'))
             ->with('success', 'Order confirmed as Cash on Delivery.');
     }
 
@@ -282,13 +285,16 @@ class PaymentController extends Controller
     }
 
     /**
-     * Fail and cancel callbacks are public, so only accept them for the payment in progress.
+     * The browser callbacks are public, so the order ID alone is not enough to
+     * change an order or open its private pages — the transaction ID must match too.
      */
-    private function isCurrentPayment(Order $order, Request $request): bool
+    private function resolveCallbackOrder(Request $request): ?Order
     {
-        return $order->status === 'payment_pending'
-            && $order->transaction_id !== null
-            && $order->transaction_id === $request->tran_id;
+        $order = $this->resolveOrder($request->value_a);
+
+        return $order?->transaction_id && hash_equals($order->transaction_id, (string) $request->tran_id)
+            ? $order
+            : null;
     }
 
     private function resolveOrder(mixed $valueA): ?Order

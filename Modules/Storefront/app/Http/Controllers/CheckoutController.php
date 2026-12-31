@@ -54,6 +54,7 @@ class CheckoutController extends Controller
             orderData: [
                 'customer_name' => $request->customer_name,
                 'email' => $request->email,
+                'phone' => $request->phone,
                 'address' => $request->address,
                 'status' => $initialStatus,
                 'payment_method' => $paymentMethod,
@@ -70,14 +71,14 @@ class CheckoutController extends Controller
             CartController::clearCart();
 
             // Redirect to payment initiation route (OrderPlaced fires in PaymentController::success)
-            return redirect()->route('storefront.payment.initiate', $order);
+            return redirect()->to($order->privateUrl('storefront.payment.initiate'));
         }
 
         // COD path — original behaviour
         CartController::clearCart();
         OrderPlaced::dispatch($order);
 
-        return redirect()->route('storefront.checkout.confirmation', $order)
+        return redirect()->to($order->privateUrl('storefront.checkout.confirmation'))
             ->with('success', 'Order placed successfully! A confirmation email has been sent.');
     }
 

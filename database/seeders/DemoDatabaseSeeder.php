@@ -73,6 +73,7 @@ class DemoDatabaseSeeder extends Seeder
                     'sale_id' => $sale?->id,
                     'customer_name' => $name,
                     'email' => $email,
+                    'phone' => '01700 000000',
                     'address' => '12 Sample Road, Dhanmondi, Dhaka 1209',
                     'status' => $status,
                     'payment_method' => $method,

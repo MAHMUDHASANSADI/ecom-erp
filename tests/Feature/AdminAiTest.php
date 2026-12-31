@@ -4,10 +4,20 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AdminAiTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (! Route::has('admin.ai.chat')) {
+            $this->markTestSkipped('The AI chat is disabled.');
+        }
+    }
+
     public function test_unauthenticated_user_cannot_access_admin_ai(): void
     {
         $response = $this->postJson(route('admin.ai.chat'), [

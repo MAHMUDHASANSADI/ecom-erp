@@ -11,8 +11,11 @@ use Modules\Storefront\Models\Order;
 class AiChatService
 {
     private string $provider;
+
     private string $apiKey;
+
     private string $model;
+
     private string $baseUrl;
 
     public function __construct()
@@ -214,9 +217,9 @@ class AiChatService
                 $order = Order::find($orderId);
                 if ($order) {
                     $orderContext = "\nLIVE ORDER LOOKUP FOR ORDER #{$order->id}:\n"
-                        ."- Status: ".ucfirst($order->status)."\n"
+                        .'- Status: '.ucfirst($order->status)."\n"
                         ."- Customer: {$order->customer_name}\n"
-                        ."- Payment: ".strtoupper($order->payment_method).' ('.ucfirst($order->payment_status).")\n"
+                        ."- Payment: {$order->payment_label}\n"
                         .'- Date: '.($order->created_at?->format('M d, Y h:i A') ?? 'Recent');
                 } else {
                     $orderContext = "\nLIVE ORDER LOOKUP: Order #{$orderId} was not found in our database.";
@@ -231,7 +234,7 @@ Your goals:
 1. Help visitors discover and buy products from our catalog.
 2. Provide direct product links using markdown: [Product Name](url) with price and stock status.
 3. Help customers track orders accurately.
-4. Answer shipping, payment (COD & SSLCommerz), and return policy questions.
+4. Answer shipping, payment (Cash on Delivery), and return policy questions.
 
 CURRENT STORE INVENTORY:
 {$catalogList}
@@ -239,7 +242,7 @@ CURRENT STORE INVENTORY:
 
 STORE POLICIES:
 - Shipping: Standard 2-4 business days nationwide delivery.
-- Payment Methods: Cash on Delivery (COD) and Online Payments via SSLCommerz.
+- Payment Methods: Cash on Delivery (COD) only. Online payment is not available.
 - Returns: 7-day hassle-free returns on unused items.
 
 GUIDELINES:
@@ -268,7 +271,7 @@ GUIDELINES:
                 if ($order) {
                     return [
                         'role' => 'assistant',
-                        'content' => "📦 **Order #{$order->id} Status:**\n- **Status:** ".ucfirst($order->status)."\n- **Customer:** {$order->customer_name}\n- **Payment Method:** ".strtoupper($order->payment_method).' ('.ucfirst($order->payment_status).")\n- **Date:** ".($order->created_at?->format('M d, Y') ?? 'Recent')."\n\nLet me know if you need anything else!",
+                        'content' => "📦 **Order #{$order->id} Status:**\n- **Status:** ".ucfirst($order->status)."\n- **Customer:** {$order->customer_name}\n- **Payment Method:** {$order->payment_label}\n- **Date:** ".($order->created_at?->format('M d, Y') ?? 'Recent')."\n\nLet me know if you need anything else!",
                     ];
                 }
             } catch (\Throwable) {
@@ -292,7 +295,7 @@ GUIDELINES:
         if (str_contains($userText, 'payment') || str_contains($userText, 'pay') || str_contains($userText, 'cod')) {
             return [
                 'role' => 'assistant',
-                'content' => "💳 **Payment Methods:**\nWe accept **Cash on Delivery (COD)** as well as secure online payments via **SSLCommerz** (Debit/Credit Card, Mobile Banking).",
+                'content' => "💳 **Payment Methods:**\nWe accept **Cash on Delivery (COD)**. You pay in cash when your order arrives.",
             ];
         }
 

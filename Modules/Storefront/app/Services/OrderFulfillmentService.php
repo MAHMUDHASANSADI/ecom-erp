@@ -36,7 +36,7 @@ class OrderFulfillmentService
     /**
      * Create an order. Stock is always checked, and deducted unless the order still awaits payment.
      *
-     * @param  array{customer_name: string, email: string, address: string, status: string, payment_method: string}  $orderData
+     * @param  array{customer_name: string, email: string, phone?: string|null, address: string, status: string, payment_method: string}  $orderData
      * @param  array<int, array{product_id: int, quantity: int, unit_price: float}>  $items
      *
      * @throws ValidationException

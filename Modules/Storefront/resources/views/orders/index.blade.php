@@ -24,7 +24,7 @@
         <form method="GET" action="{{ route('admin.orders.index') }}" class="form-inline flex-wrap">
             <div class="input-group input-group-sm mr-2 mb-1" style="min-width:220px;">
                 <input type="text" name="search" value="{{ $filters['search'] ?? '' }}"
-                       class="form-control" placeholder="Search name or email…">
+                       class="form-control" placeholder="Search name, email or phone…">
                 <div class="input-group-append">
                     <button class="btn btn-outline-secondary" type="submit"><i class="fas fa-search"></i></button>
                 </div>
@@ -62,6 +62,7 @@
                 <tr>
                     <th>#</th>
                     <th>Customer</th>
+                    <th>Phone</th>
                     <th>Email</th>
                     <th>Items</th>
                     <th class="text-right">Total</th>
@@ -75,6 +76,7 @@
                 <tr>
                     <td><strong>{{ $order->id }}</strong></td>
                     <td>{{ $order->customer_name }}</td>
+                    <td class="text-nowrap">{{ $order->phone ?? '—' }}</td>
                     <td><a href="mailto:{{ $order->email }}">{{ $order->email }}</a></td>
                     <td>
                         <span class="badge badge-secondary">
@@ -107,7 +109,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="8" class="text-center text-muted py-4">No orders found.</td>
+                    <td colspan="9" class="text-center text-muted py-4">No orders found.</td>
                 </tr>
                 @endforelse
             </tbody>

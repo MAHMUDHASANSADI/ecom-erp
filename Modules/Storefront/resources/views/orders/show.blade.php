@@ -72,6 +72,15 @@
                         <a href="mailto:{{ $order->email }}">{{ $order->email }}</a>
                     </dd>
 
+                    <dt class="col-sm-3 text-muted">Phone</dt>
+                    <dd class="col-sm-9">
+                        @if($order->phone)
+                            <a href="tel:{{ preg_replace('/[^\d+]/', '', $order->phone) }}">{{ $order->phone }}</a>
+                        @else
+                            —
+                        @endif
+                    </dd>
+
                     <dt class="col-sm-3 text-muted">Address</dt>
                     <dd class="col-sm-9">{{ $order->address }}</dd>
 
